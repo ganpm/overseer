@@ -13,6 +13,7 @@ import {
 } from "@/components/sort-controller";
 import { ThroughputChartCard } from "@/features/analytics/throughput-chart-card";
 import type { ThroughputChartData } from "pkg/overseer";
+import { throughputChartId } from "@/features/analytics/anchor-ids";
 
 export interface ThroughputListProps {
   searchQuery: string;
@@ -71,7 +72,12 @@ export function ThroughputList({
           ? "flex flex-col gap-4"
           : "grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))]"}>
           {queriedCharts.map((series) =>
-            <ThroughputChartCard key={series.resourceName} series={series} orientation={cardOrientation} />
+            <ThroughputChartCard
+              key={series.resourceName}
+              id={throughputChartId(series.resourceName)}
+              series={series}
+              orientation={cardOrientation}
+            />
           )}
         </div>
       )}
