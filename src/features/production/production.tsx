@@ -27,8 +27,9 @@ import { ProductionGraph } from "@/features/production/graph/production-graph";
 type ProductionView = "list" | "graph";
 const VIEW_STORAGE_KEY = "production-view";
 
+// Graph is the default view; List only when the player chose it before.
 const readStoredView = (): ProductionView =>
-  localStorage.getItem(VIEW_STORAGE_KEY) === "graph" ? "graph" : "list";
+  localStorage.getItem(VIEW_STORAGE_KEY) === "list" ? "list" : "graph";
 
 export interface ProductionOverviewProps {
   layout?: OverviewLayout;

@@ -23,13 +23,13 @@ const NotificationDot = ({ className }: { className: string }) => (
 
 export const App = () => {
   const [tab, setTab] = useState<TabValue>("production");
-  const [hasProductionNotification, setHasProductionNotification] = useState(false);
+  const [hasAnalyticsNotification, setHasAnalyticsNotification] = useState(false);
   const store = useGameStore();
   const catalog = useCatalog();
   const hasRunDemo = useRef(false);
   const isDesktop = useMediaQuery("(min-width: 1024px)");
 
-  // Demo mode: build one of every available building and jump to Analytics to showcase the results
+  // Demo mode: build one of every available building and showcase them in the Production graph view
   useEffect(() => {
     if (hasRunDemo.current) return;
     hasRunDemo.current = true;
@@ -42,14 +42,13 @@ export const App = () => {
       }
     });
 
-    setTab("analytics");
-    setHasProductionNotification(true);
+    setHasAnalyticsNotification(true);
   }, [store, catalog]);
 
   const onTabChange = (value: unknown) => {
     const next = value as TabValue;
     setTab(next);
-    if (next === "production") setHasProductionNotification(false);
+    if (next === "analytics") setHasAnalyticsNotification(false);
   };
 
   if (isDesktop) {
@@ -63,11 +62,11 @@ export const App = () => {
           <div className="flex items-center gap-6">
             <span className="text-base font-semibold tracking-tight text-foreground">Overseer</span>
             <TabsList>
-              <TabsTrigger value="production" className="px-3">
-                Production
-                {hasProductionNotification && <NotificationDot className="top-1 right-1" />}
+              <TabsTrigger value="production" className="px-3">Production</TabsTrigger>
+              <TabsTrigger value="analytics" className="px-3">
+                Analytics
+                {hasAnalyticsNotification && <NotificationDot className="top-1 right-1" />}
               </TabsTrigger>
-              <TabsTrigger value="analytics" className="px-3">Analytics</TabsTrigger>
             </TabsList>
           </div>
           <div className="flex items-center gap-2">
@@ -104,11 +103,11 @@ export const App = () => {
           <AnalyticsOverview />
         </TabsContent>
         <TabsList className="w-full justify-center" variant="line">
-          <TabsTrigger value="production" className="relative">
-            Production
-            {hasProductionNotification && <NotificationDot className="top-0.5 right-1/4" />}
+          <TabsTrigger value="production">Production</TabsTrigger>
+          <TabsTrigger value="analytics" className="relative">
+            Analytics
+            {hasAnalyticsNotification && <NotificationDot className="top-0.5 right-1/4" />}
           </TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
         </TabsList>
       </Tabs>
     </div>
