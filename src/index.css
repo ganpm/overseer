@@ -197,3 +197,27 @@
   color: var(--offline-foreground);
   background-color: var(--offline);
 }
+/* Production graph: marching dashes on links whose source is currently running */
+@keyframes graph-edge-flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+.graph-edge-flow {
+  animation: graph-edge-flow 0.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .graph-edge-flow {
+    animation: none;
+  }
+}
+
+/* Halo so link labels stay legible where they cross other links */
+.graph-edge-label {
+  stroke: var(--background);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}

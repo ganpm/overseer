@@ -1,18 +1,5 @@
 import type { BuildingGroupInstance } from "pkg/overseer";
 import { useGameStore } from "@/context/game";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuPortal,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSubContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   InputGroup,
   InputGroupAddon,
@@ -23,17 +10,9 @@ import {
   type SortState,
   type SortConfig,
 } from "@/components/sort-controller";
-import {
-  Search,
-  Hammer as Build,
-} from "lucide-react";
+import { Search } from "lucide-react";
 import { BuildingCard } from "@/features/production/building-card";
-import { ProcessCard } from "@/features/production/process-card";
-
-interface AvailableBuilding {
-  name: string;
-  processOptions: string[];
-}
+import { BuildMenu, type AvailableBuilding } from "@/features/production/build-menu";
 
 export interface BuildingListProps {
   availableBuildings: AvailableBuilding[];
@@ -65,40 +44,7 @@ export function BuildingList({
   return (
     <div className="flex flex-col gap-4 my-2">
       <div className="flex gap-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button />}>
-            <Build /> Build
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>
-                Select Building
-              </DropdownMenuLabel>
-              {availableBuildings.map((building) => (
-                <DropdownMenuSub key={building.name}>
-                  <DropdownMenuSubTrigger>
-                    {building.name}
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuPortal>
-                    <DropdownMenuSubContent className="w-90">
-                      <DropdownMenuLabel>
-                        Select Process
-                      </DropdownMenuLabel>
-                      {building.processOptions.map((processName) => (
-                        <DropdownMenuItem
-                          key={processName}
-                          onClick={() => store.mutate(game => game.addBuilding(building.name, processName, 1))}
-                        >
-                          <ProcessCard process={store.getGame().data.processes[processName]} />
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuSubContent>
-                  </DropdownMenuPortal>
-                </DropdownMenuSub>
-              ))}
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <BuildMenu availableBuildings={availableBuildings} />
         <InputGroup>
           <InputGroupInput
             placeholder="Search..."

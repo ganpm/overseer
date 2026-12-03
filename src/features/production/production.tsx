@@ -20,6 +20,15 @@ import { BuildingList } from "@/features/production/building-list";
 import { InventoryList } from "@/features/production/inventory-list";
 import { SectionHeading } from "@/components/section-heading";
 import { SplitLayout, type OverviewLayout } from "@/components/split-layout";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { LayoutList as ListIcon, Workflow as GraphIcon } from "lucide-react";
+import { ProductionGraph } from "@/features/production/graph/production-graph";
+
+type ProductionView = "list" | "graph";
+const VIEW_STORAGE_KEY = "production-view";
+
+const readStoredView = (): ProductionView =>
+  localStorage.getItem(VIEW_STORAGE_KEY) === "graph" ? "graph" : "list";
 
 export interface ProductionOverviewProps {
   layout?: OverviewLayout;
@@ -35,6 +44,12 @@ export const ProductionOverview = ({ layout = "mobile" }: ProductionOverviewProp
   const constructedGenerators = constructedBuildings.filter((building) => building.process.powerGeneration > 0);
   const constructedProducers = constructedBuildings.filter((building) => building.process.powerConsumption > 0);
   const rawInventory = [...snapshot.inventory];
+
+  const [view, setView] = useState<ProductionView>(readStoredView);
+  const changeView = (next: ProductionView) => {
+    setView(next);
+    localStorage.setItem(VIEW_STORAGE_KEY, next);
+  };
 
   const [searchQueryGenerator, setSearchQueryGenerator] = useState("");
   const [searchQueryProducer, setSearchQueryProducer] = useState("");
@@ -161,14 +176,33 @@ export const ProductionOverview = ({ layout = "mobile" }: ProductionOverviewProp
     />
   );
 
+  const viewToggle = (
+    <Tabs value={view} onValueChange={(value) => changeView(value as ProductionView)} className="py-1.5">
+      <TabsList>
+        <TabsTrigger value="list" className="px-2.5"><ListIcon />List</TabsTrigger>
+        <TabsTrigger value="graph" className="px-2.5"><GraphIcon />Graph</TabsTrigger>
+      </TabsList>
+    </Tabs>
+  );
+
+  const graphView = (
+    <div className="flex flex-col h-full gap-2 pb-4">
+      {viewToggle}
+      <ProductionGraph className="flex-1 min-h-0" />
+    </div>
+  );
+
   if (layout === "desktop") {
     return (
       <SplitLayout
-        main={
-          <Accordion multiple defaultValue={["power-generators", "production-buildings"]}>
-            {buildingSections}
-          </Accordion>
-        }
+        main={view === "graph" ? graphView : (
+          <>
+            {viewToggle}
+            <Accordion multiple defaultValue={["power-generators", "production-buildings"]}>
+              {buildingSections}
+            </Accordion>
+          </>
+        )}
         aside={
           <>
             <SectionHeading>Inventory ({inventory.length})</SectionHeading>
@@ -179,7 +213,11 @@ export const ProductionOverview = ({ layout = "mobile" }: ProductionOverviewProp
     );
   }
 
+  if (view === "graph") return graphView;
+
   return (
+    <>
+    {viewToggle}
     <Accordion multiple defaultValue={["power-generators", "production-buildings", "inventory"]}>
       {buildingSections}
       <AccordionItem value="inventory">
@@ -189,5 +227,6 @@ export const ProductionOverview = ({ layout = "mobile" }: ProductionOverviewProp
         </AccordionContent>
       </AccordionItem>
     </Accordion>
+    </>
   );
 };
