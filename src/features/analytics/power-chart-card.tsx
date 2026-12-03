@@ -62,13 +62,16 @@ const getGridStatus = (production: number, consumption: number): { label: string
 };
 
 export interface PowerChartCardProps extends React.HTMLAttributes<HTMLDivElement> {
+  orientation?: "vertical" | "horizontal";
   series: PowerChartData;
 }
 
 export function PowerChartCard({
   series,
+  orientation = "vertical",
   ...props
 }: PowerChartCardProps) {
+  const horizontal = orientation === "horizontal";
   const {
     maximumPowerConsumption,
     maximumPowerProduction,
@@ -97,20 +100,133 @@ export function PowerChartCard({
 
   const gridStatus = getGridStatus(Math.abs(averagePowerProduction), Math.abs(averagePowerConsumption));
 
-  return (
-    <div className="flex flex-col gap-2 bg-card shadow-md border border-border rounded-md p-3" {...props}>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1">
-          <PowerIcon size={14} />
-          <span className="font-medium">
-            Main Power Grid
-          </span>
-        </div>
-        <ColoredBadge variant={gridStatus.variant}>
-          {gridStatus.label}
-        </ColoredBadge>
+  const header = (
+    <div className="flex justify-between">
+      <div className="flex items-center gap-1">
+        <PowerIcon size={14} />
+        <span className="font-medium">
+          Main Power Grid
+        </span>
       </div>
-      <ChartContainer config={config} className="h-30 w-full bg-muted">
+      <ColoredBadge variant={gridStatus.variant}>
+        {gridStatus.label}
+      </ColoredBadge>
+    </div>
+  );
+
+  const table = (
+    <div className="grid grid-cols-[max-content_repeat(3,1fr)] gap-x-3 gap-y-2">
+
+      <div className="flex border-b border-border">
+        <span>
+          &nbsp;
+        </span>
+      </div>
+      <div className="flex border-b border-border items-center justify-center">
+        <span className="text-muted-foreground text-xs">
+          Current
+        </span>
+      </div>
+      <div className="flex border-b border-border items-center justify-center">
+        <span className="text-muted-foreground text-xs">
+          Average
+        </span>
+      </div>
+      <div className="flex border-b border-border items-center justify-center">
+        <span className="text-muted-foreground text-xs">
+          Maximum
+        </span>
+      </div>
+
+      <div className="flex border-b border-border items-center justify-start">
+        <span className="text-muted-foreground text-xs">
+          Production
+        </span>
+      </div>
+      <div className="flex border-b border-border items-center justify-end">
+        <span className="font-medium">
+          {unsignedFormatter.format(currentPowerProduction)} MW
+        </span>
+      </div>
+      <div className="flex border-b border-border items-center justify-end">
+        <span>
+          {unsignedFormatter.format(averagePowerProduction)} MW
+        </span>
+      </div>
+      <div className="flex border-b border-border items-center justify-end">
+        <span>
+          {unsignedFormatter.format(maximumPowerProduction)} MW
+        </span>
+      </div>
+
+      <div className="flex border-b border-border items-center justify-start">
+        <span className="text-muted-foreground text-xs">
+          Consumption
+        </span>
+      </div>
+      <div className="flex border-b border-border items-center justify-end">
+        <span className="font-medium">
+          {unsignedFormatter.format(currentPowerConsumption)} MW
+        </span>
+      </div>
+      <div className="flex border-b border-border items-center justify-end">
+        <span>
+          {unsignedFormatter.format(averagePowerConsumption)} MW
+        </span>
+      </div>
+      <div className="flex border-b border-border items-center justify-end">
+        <span>
+          {unsignedFormatter.format(maximumPowerConsumption)} MW
+        </span>
+      </div>
+
+      <div className="flex border-b border-border items-center justify-start">
+        <span className="text-muted-foreground text-xs">
+          Net power
+        </span>
+      </div>
+      <div className={cn(
+        "flex border-b border-border items-center justify-end",
+         currentNetPower < 0 ? "text-(--error-foreground)" : currentNetPower > 0 ? "text-(--healthy-foreground)" : "text-foreground"
+      )}>
+        <span className="font-medium">
+          {signedFormatter.format(currentNetPower)} MW
+        </span>
+      </div>
+      <div className={cn(
+        "flex border-b border-border items-center justify-end",
+        averageNetPower < 0 ? "text-(--error-foreground)" : averageNetPower > 0 ? "text-(--healthy-foreground)" : "text-foreground"
+      )}>
+        <span>
+          {signedFormatter.format(averageNetPower)} MW
+        </span>
+      </div>
+      <div className={cn(
+        "flex border-b border-border items-center justify-end",
+        maximumNetPower < 0 ? "text-(--error-foreground)" : maximumNetPower > 0 ? "text-(--healthy-foreground)" : "text-foreground"
+      )}>
+        <span>
+          {signedFormatter.format(maximumNetPower)} MW
+        </span>
+      </div>
+
+    </div>
+  );
+
+  return (
+    // Horizontal: header + table on the left, chart spans the full card height on the right.
+    <div
+      className={cn(
+        "flex gap-2 bg-card shadow-md border border-border rounded-md p-3",
+        horizontal ? "flex-row-reverse items-stretch gap-4" : "flex-col",
+      )}
+      {...props}
+    >
+      {!horizontal && header}
+      <ChartContainer
+        config={config}
+        className={cn("w-full bg-muted", horizontal ? "aspect-auto h-auto min-h-36 min-w-0 flex-1" : "h-30")}
+      >
         <LineChart
           data={points}
           responsive={true}
@@ -191,103 +307,13 @@ export function PowerChartCard({
           />
         </LineChart>
       </ChartContainer>
-      <Separator />
-      <div className="grid grid-cols-[max-content_repeat(3,1fr)] gap-x-3 gap-y-2">
-
-        <div className="flex border-b border-border">
-          <span>
-            &nbsp;
-          </span>
+      <Separator orientation={horizontal ? "vertical" : "horizontal"} />
+      {horizontal ? (
+        <div className="flex w-md shrink-0 flex-col justify-center gap-3">
+          {header}
+          {table}
         </div>
-        <div className="flex border-b border-border items-center justify-center">
-          <span className="text-muted-foreground text-xs">
-            Current
-          </span>
-        </div>
-        <div className="flex border-b border-border items-center justify-center">
-          <span className="text-muted-foreground text-xs">
-            Average
-          </span>
-        </div>
-        <div className="flex border-b border-border items-center justify-center">
-          <span className="text-muted-foreground text-xs">
-            Maximum
-          </span>
-        </div>
-
-        <div className="flex border-b border-border items-center justify-start">
-          <span className="text-muted-foreground text-xs">
-            Production
-          </span>
-        </div>
-        <div className="flex border-b border-border items-center justify-end">
-          <span className="font-medium">
-            {unsignedFormatter.format(currentPowerProduction)} MW
-          </span>
-        </div>
-        <div className="flex border-b border-border items-center justify-end">
-          <span>
-            {unsignedFormatter.format(averagePowerProduction)} MW
-          </span>
-        </div>
-        <div className="flex border-b border-border items-center justify-end">
-          <span>
-            {unsignedFormatter.format(maximumPowerProduction)} MW
-          </span>
-        </div>
-
-        <div className="flex border-b border-border items-center justify-start">
-          <span className="text-muted-foreground text-xs">
-            Consumption
-          </span>
-        </div>
-        <div className="flex border-b border-border items-center justify-end">
-          <span className="font-medium">
-            {unsignedFormatter.format(currentPowerConsumption)} MW
-          </span>
-        </div>
-        <div className="flex border-b border-border items-center justify-end">
-          <span>
-            {unsignedFormatter.format(averagePowerConsumption)} MW
-          </span>
-        </div>
-        <div className="flex border-b border-border items-center justify-end">
-          <span>
-            {unsignedFormatter.format(maximumPowerConsumption)} MW
-          </span>
-        </div>
-
-        <div className="flex border-b border-border items-center justify-start">
-          <span className="text-muted-foreground text-xs">
-            Net power
-          </span>
-        </div>
-        <div className={cn(
-          "flex border-b border-border items-center justify-end",
-           currentNetPower < 0 ? "text-(--error-foreground)" : currentNetPower > 0 ? "text-(--healthy-foreground)" : "text-foreground"
-        )}>
-          <span className="font-medium">
-            {signedFormatter.format(currentNetPower)} MW
-          </span>
-        </div>
-        <div className={cn(
-          "flex border-b border-border items-center justify-end",
-          averageNetPower < 0 ? "text-(--error-foreground)" : averageNetPower > 0 ? "text-(--healthy-foreground)" : "text-foreground"
-        )}>
-          <span>
-            {signedFormatter.format(averageNetPower)} MW
-          </span>
-        </div>
-        <div className={cn(
-          "flex border-b border-border items-center justify-end",
-          maximumNetPower < 0 ? "text-(--error-foreground)" : maximumNetPower > 0 ? "text-(--healthy-foreground)" : "text-foreground"
-        )}>
-          <span>
-            {signedFormatter.format(maximumNetPower)} MW
-          </span>
-        </div>
-
-      </div>
+      ) : table}
     </div>
   );
 }

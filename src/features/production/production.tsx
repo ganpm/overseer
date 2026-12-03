@@ -18,9 +18,14 @@ import { filterAndSort } from "@/lib/filter-sort";
 import type { BuildingGroupInstance, InventoryEntry } from "pkg/overseer";
 import { BuildingList } from "@/features/production/building-list";
 import { InventoryList } from "@/features/production/inventory-list";
+import { SectionHeading } from "@/components/section-heading";
+import { SplitLayout, type OverviewLayout } from "@/components/split-layout";
 
+export interface ProductionOverviewProps {
+  layout?: OverviewLayout;
+}
 
-export const ProductionOverview = () => {
+export const ProductionOverview = ({ layout = "mobile" }: ProductionOverviewProps) => {
   const catalog = useCatalog();
   const snapshot = useGameSnapshot();
 
@@ -106,8 +111,8 @@ export const ProductionOverview = () => {
     sortFn: selectSortFn(sortConfigInventory, sortStateInventory),
   });
 
-  return (
-    <Accordion multiple defaultValue={["power-generators", "production-buildings", "inventory"]}>
+  const buildingSections = (
+    <>
       <AccordionItem value="power-generators">
         <AccordionTrigger>Power Generators ({constructedGenerators.length})</AccordionTrigger>
         <AccordionContent>
@@ -142,17 +147,45 @@ export const ProductionOverview = () => {
           />
         </AccordionContent>
       </AccordionItem>
+    </>
+  );
+
+  const inventoryList = (
+    <InventoryList
+      inventory={inventory}
+      searchQueryInventory={searchQueryInventory}
+      setSearchQueryInventory={setSearchQueryInventory}
+      sortStateInventory={sortStateInventory}
+      setSortStateInventory={setSortStateInventory}
+      sortConfigInventory={sortConfigInventory}
+    />
+  );
+
+  if (layout === "desktop") {
+    return (
+      <SplitLayout
+        main={
+          <Accordion multiple defaultValue={["power-generators", "production-buildings"]}>
+            {buildingSections}
+          </Accordion>
+        }
+        aside={
+          <>
+            <SectionHeading>Inventory ({inventory.length})</SectionHeading>
+            {inventoryList}
+          </>
+        }
+      />
+    );
+  }
+
+  return (
+    <Accordion multiple defaultValue={["power-generators", "production-buildings", "inventory"]}>
+      {buildingSections}
       <AccordionItem value="inventory">
         <AccordionTrigger>Inventory ({inventory.length})</AccordionTrigger>
         <AccordionContent>
-          <InventoryList
-            inventory={inventory}
-            searchQueryInventory={searchQueryInventory}
-            setSearchQueryInventory={setSearchQueryInventory}
-            sortStateInventory={sortStateInventory}
-            setSortStateInventory={setSortStateInventory}
-            sortConfigInventory={sortConfigInventory}
-          />
+          {inventoryList}
         </AccordionContent>
       </AccordionItem>
     </Accordion>

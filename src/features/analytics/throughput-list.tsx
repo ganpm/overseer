@@ -22,6 +22,8 @@ export interface ThroughputListProps {
   sortConfigCharts: SortConfig<ThroughputChartData>;
   queriedCharts: ThroughputChartData[];
   chartData: ThroughputChartData[];
+  /** "horizontal" renders full-width wide cards in a single column (desktop). */
+  cardOrientation?: "vertical" | "horizontal";
 }
 
 export function ThroughputList({
@@ -32,6 +34,7 @@ export function ThroughputList({
   sortConfigCharts,
   queriedCharts,
   chartData,
+  cardOrientation = "vertical",
 }: ThroughputListProps) {
   return (
     <div className="flex flex-col gap-4 my-2">
@@ -64,9 +67,11 @@ export function ThroughputList({
           No charts match the search query.
         </p>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className={cardOrientation === "horizontal"
+          ? "flex flex-col gap-4"
+          : "grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))]"}>
           {queriedCharts.map((series) =>
-            <ThroughputChartCard key={series.resourceName} series={series} />
+            <ThroughputChartCard key={series.resourceName} series={series} orientation={cardOrientation} />
           )}
         </div>
       )}

@@ -18,11 +18,17 @@ import {
 import { filterAndSort } from "@/lib/filter-sort";
 import { ThroughputList } from "@/features/analytics/throughput-list";
 import { PowerChartCard } from "@/features/analytics/power-chart-card";
+import { SectionHeading } from "@/components/section-heading";
+import type { OverviewLayout } from "@/components/split-layout";
 
 
 const isEffectivelyZero = (value: number) => Math.abs(value) < 1e-9;
 
-export function AnalyticsOverview() {
+export interface AnalyticsOverviewProps {
+  layout?: OverviewLayout;
+}
+
+export function AnalyticsOverview({ layout = "mobile" }: AnalyticsOverviewProps) {
   const throughputChartData = useThroughputChartData();
   const powerChartData = usePowerChartData();
 
@@ -58,6 +64,29 @@ export function AnalyticsOverview() {
     ],
     sortFn: selectSortFn(sortConfigThroughput, sortStateThroughput),
   });
+
+  // Desktop: single scrolling column, power first, with wide cards (table left, chart right).
+  if (layout === "desktop") {
+    return (
+      <div className="h-full min-h-0 overflow-auto scrollbar-hidden pb-4">
+        <SectionHeading>Power</SectionHeading>
+        <div className="my-2">
+          <PowerChartCard series={powerChartData} orientation="horizontal" />
+        </div>
+        <SectionHeading className="mt-4">Throughput ({nonzeroThroughputChartData.length})</SectionHeading>
+        <ThroughputList
+          searchQuery={searchQueryThroughput}
+          setSearchQuery={setSearchQueryThroughput}
+          sortStateCharts={sortStateThroughput}
+          setSortStateCharts={setSortStateThroughput}
+          sortConfigCharts={sortConfigThroughput}
+          queriedCharts={queriedThroughputCharts}
+          chartData={nonzeroThroughputChartData}
+          cardOrientation="horizontal"
+        />
+      </div>
+    );
+  }
 
   return (
     <Accordion multiple defaultValue={["throughput", "power"]}>

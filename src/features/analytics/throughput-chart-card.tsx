@@ -18,6 +18,7 @@ import { Separator } from "@/components/ui/separator";
 import { SAMPLE_INTERVAL_MS } from "@/context/game";
 
 export interface ThroughputChartCardProps extends React.HTMLAttributes<HTMLDivElement> {
+  orientation?: "vertical" | "horizontal";
   series: ThroughputChartData;
 }
 
@@ -53,8 +54,10 @@ const config = {
 
 export function ThroughputChartCard({
   series,
+  orientation = "vertical",
   ...props
 }: ThroughputChartCardProps) {
+  const horizontal = orientation === "horizontal";
 
   const {
     resourceName,
@@ -82,24 +85,113 @@ export function ThroughputChartCard({
     return tick;
   }
 
-  return (
-    <div className="flex flex-col gap-2 bg-card shadow-md border border-border rounded-md p-3" {...props}>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1">
-          <span className="font-medium">
-            {resourceName}
-          </span>
-        </div>
-        <div className="flex items-baseline gap-1">
-          <span className="font-medium text-lg">
-            {amountFormatter.format(currentAmount)}
-          </span>
-          <span className="text-muted-foreground size-sm">
-            in storage
-          </span>
-        </div>
+  const header = (
+    <div className="flex justify-between">
+      <div className="flex items-center gap-1">
+        <span className="font-medium">
+          {resourceName}
+        </span>
       </div>
-      <ChartContainer config={config} className="h-30 w-full bg-muted">
+      <div className="flex items-baseline gap-1">
+        <span className="font-medium text-lg">
+          {amountFormatter.format(currentAmount)}
+        </span>
+        <span className="text-muted-foreground size-sm">
+          in storage
+        </span>
+      </div>
+    </div>
+  );
+
+  const table = (
+    <div className="grid grid-cols-[max-content_repeat(2,1fr)] gap-x-3 gap-y-1">
+
+      <div className="flex border-b border-border">
+        <span>
+          &nbsp;
+        </span>
+      </div>
+      <div className="flex border-b border-border items-center justify-center">
+        <span className="text-muted-foreground text-xs">
+          Current
+        </span>
+      </div>
+      <div className="flex border-b border-border items-center justify-center">
+        <span className="text-muted-foreground text-xs">
+          Average
+        </span>
+      </div>
+
+      <div className="flex border-b border-border items-center justify-start">
+        <span className="text-muted-foreground text-xs">
+          Production
+        </span>
+      </div>
+      <div className="flex border-b border-border items-center justify-end">
+        <span className="font-medium">
+          {unsignedRateFormatter.format(currentProductionRate)} /s
+        </span>
+      </div>
+      <div className="flex border-b border-border items-center justify-end">
+        <span className="font-medium">
+          {unsignedRateFormatter.format(averageProductionRate)} /s
+        </span>
+      </div>
+
+      <div className="flex border-b border-border items-center justify-start">
+        <span className="text-muted-foreground text-xs">
+          Consumption
+        </span>
+      </div>
+      <div className="flex border-b border-border items-center justify-end">
+        <span className="font-medium">
+          {unsignedRateFormatter.format(currentConsumptionRate)} /s
+        </span>
+      </div>
+      <div className="flex border-b border-border items-center justify-end">
+        <span className="font-medium">
+          {unsignedRateFormatter.format(averageConsumptionRate)} /s
+        </span>
+      </div>
+
+      <div className="flex border-b border-border items-center justify-start">
+        <span className="text-muted-foreground text-xs">
+          Net
+        </span>
+      </div>
+      <div className="flex border-b border-border items-center justify-end">
+        <span className={cn(
+          "font-medium",
+          currentNetRate > 0 ? "text-(--healthy-foreground)" : currentNetRate < 0 ? "text-(--error-foreground)" : "text-foreground"
+        )}>
+          {signedRateFormatter.format(currentNetRate)} /s
+        </span>
+      </div>
+      <div className="flex border-b border-border items-center justify-end">
+        <span className={cn(
+          averageNetRate > 0 ? "text-(--healthy-foreground)" : averageNetRate < 0 ? "text-(--error-foreground)" : "text-foreground"
+        )}>
+          {signedRateFormatter.format(averageNetRate)} /s
+        </span>
+      </div>
+
+    </div>
+  );
+
+  return (
+    // Horizontal: header + table on the left, chart spans the full card height on the right.
+    <div
+      className={cn(
+        "flex gap-2 bg-card shadow-md border border-border rounded-md p-3",
+        horizontal ? "flex-row-reverse items-stretch gap-4" : "flex-col",
+      )}
+      {...props}
+    >
+      {!horizontal && header}
+      <ChartContainer
+        config={config}
+        className={cn("w-full bg-muted", horizontal ? "aspect-auto h-auto min-h-36 min-w-0 flex-1" : "h-30")}
+      >
         <AreaChart
           data={points}
           responsive={true}
@@ -151,79 +243,13 @@ export function ThroughputChartCard({
           />
         </AreaChart>
       </ChartContainer>
-      <Separator />
-      <div className="grid grid-cols-[max-content_repeat(2,1fr)] gap-x-3 gap-y-1">
-
-        <div className="flex border-b border-border">
-          <span>
-            &nbsp;
-          </span>
+      <Separator orientation={horizontal ? "vertical" : "horizontal"} />
+      {horizontal ? (
+        <div className="flex w-md shrink-0 flex-col justify-center gap-3">
+          {header}
+          {table}
         </div>
-        <div className="flex border-b border-border items-center justify-center">
-          <span className="text-muted-foreground text-xs">
-            Current
-          </span>
-        </div>
-        <div className="flex border-b border-border items-center justify-center">
-          <span className="text-muted-foreground text-xs">
-            Average
-          </span>
-        </div>
-
-        <div className="flex border-b border-border items-center justify-start">
-          <span className="text-muted-foreground text-xs">
-            Production
-          </span>
-        </div>
-        <div className="flex border-b border-border items-center justify-end">
-          <span className="font-medium">
-            {unsignedRateFormatter.format(currentProductionRate)} /s
-          </span>
-        </div>
-        <div className="flex border-b border-border items-center justify-end">
-          <span className="font-medium">
-            {unsignedRateFormatter.format(averageProductionRate)} /s
-          </span>
-        </div>
-
-        <div className="flex border-b border-border items-center justify-start">
-          <span className="text-muted-foreground text-xs">
-            Consumption
-          </span>
-        </div>
-        <div className="flex border-b border-border items-center justify-end">
-          <span className="font-medium">
-            {unsignedRateFormatter.format(currentConsumptionRate)} /s
-          </span>
-        </div>
-        <div className="flex border-b border-border items-center justify-end">
-          <span className="font-medium">
-            {unsignedRateFormatter.format(averageConsumptionRate)} /s
-          </span>
-        </div>
-
-        <div className="flex border-b border-border items-center justify-start">
-          <span className="text-muted-foreground text-xs">
-            Net
-          </span>
-        </div>
-        <div className="flex border-b border-border items-center justify-end">
-          <span className={cn(
-            "font-medium",
-            currentNetRate > 0 ? "text-(--healthy-foreground)" : currentNetRate < 0 ? "text-(--error-foreground)" : "text-foreground"
-          )}>
-            {signedRateFormatter.format(currentNetRate)} /s
-          </span>
-        </div>
-        <div className="flex border-b border-border items-center justify-end">
-          <span className={cn(
-            averageNetRate > 0 ? "text-(--healthy-foreground)" : averageNetRate < 0 ? "text-(--error-foreground)" : "text-foreground"
-          )}>
-            {signedRateFormatter.format(averageNetRate)} /s
-          </span>
-        </div>
-
-      </div>
+      ) : table}
     </div>
   );
 }

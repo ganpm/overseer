@@ -127,7 +127,7 @@ export function BuildingList({
           {emptySearchMessage}
         </p>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="grid items-start gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))]">
           {filteredBuildings.map((buildingGroup) => (
             <BuildingCard
               key={`${buildingGroup.name}-${buildingGroup.process.name}`}
