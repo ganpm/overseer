@@ -13,8 +13,8 @@ import {
 import {
   type SortState,
   type SortConfig,
-  selectSortFn,
 } from "@/components/sort-controller";
+import { selectSortFn } from "@/lib/sort";
 import { filterAndSort } from "@/lib/filter-sort";
 import { ThroughputList } from "@/features/analytics/throughput-list";
 import { PowerChartCard } from "@/features/analytics/power-chart-card";

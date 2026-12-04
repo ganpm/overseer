@@ -13,10 +13,10 @@ import {
 } from "@/components/ui/input-group";
 import {
   SortController,
-  selectSortFn,
   type SortConfig,
   type SortState,
 } from "@/components/sort-controller";
+import { selectSortFn } from "@/lib/sort";
 import { TickerRow } from "@/features/market/ticker-row";
 import { PriceChartCard } from "@/features/market/price-chart-card";
 import { SaturationMeter } from "@/features/market/saturation-meter";

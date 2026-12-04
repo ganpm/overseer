@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { useGameStore } from "@/context/game";
+import { useGameStore } from "@/context/game-store";
 import type { GameSnapshot } from "@/store/game";
 import type { ThroughputChartData, PowerChartData, Catalog, MarketData, FinanceChartData } from "pkg/overseer";
 

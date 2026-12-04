@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { AutoSellRule, MarketData } from "pkg/overseer";
 import { cn } from "@/lib/utils";
-import { useGameStore } from "@/context/game";
+import { useGameStore } from "@/context/game-store";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";

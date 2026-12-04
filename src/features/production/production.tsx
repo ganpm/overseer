@@ -12,8 +12,8 @@ import {
 import {
   type SortState,
   type SortConfig,
-  selectSortFn,
 } from "@/components/sort-controller";
+import { selectSortFn } from "@/lib/sort";
 import { filterAndSort } from "@/lib/filter-sort";
 import type { BuildingGroupInstance, InventoryEntry } from "pkg/overseer";
 import { BuildingList } from "@/features/production/building-list";

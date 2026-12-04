@@ -23,7 +23,7 @@ import { ProcessCard } from "@/features/production/process-card";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { useGameStore } from "@/context/game";
+import { useGameStore } from "@/context/game-store";
 import { useMoney } from "@/hooks/game";
 import { formatMoney } from "@/lib/format";
 import {

@@ -1,6 +1,4 @@
 import {
-  createContext,
-  useContext,
   useEffect,
   useRef,
   useState,
@@ -12,6 +10,7 @@ import JSONGameData from "@/data/game.json";
 import { GameDataSchema } from "@/schema/game";
 import { GameStore } from "@/store/game";
 import { Spinner } from "@/components/ui/spinner";
+import { GameStoreContext } from "@/context/game-store";
 
 
 // Simulation tick interval in milliseconds
@@ -22,7 +21,6 @@ export const SAMPLE_INTERVAL_MS = 1000; // 1 second
 export const SAMPLE_LENGTH = 30;
 export const LOAD_FADE_MS = 400;
 
-const GameStoreContext = createContext<GameStore | null>(null);
 
 const getErrorMessage = (error: unknown): string => {
   if (typeof error === "object" && error !== null && "issues" in error) {
@@ -164,10 +162,4 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       )}
     </GameStoreContext.Provider>
   );
-};
-
-export const useGameStore = (): GameStore => {
-  const store = useContext(GameStoreContext);
-  if (!store) throw new Error("useGameStore must be used within a GameProvider");
-  return store;
 };

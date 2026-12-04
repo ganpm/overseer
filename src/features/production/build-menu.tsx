@@ -1,4 +1,4 @@
-import { useGameStore } from "@/context/game";
+import { useGameStore } from "@/context/game-store";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,

@@ -14,7 +14,7 @@ import { FinanceOverview } from "@/features/finance/finance-overview";
 import { BalanceTicker } from "@/components/balance-ticker";
 import { PauseButton } from "@/features/simulation/pause-button";
 import { ToggleThemeButton } from "@/features/theme/toggle-theme-button";
-import { useGameStore } from "@/context/game";
+import { useGameStore } from "@/context/game-store";
 import { useCatalog } from "@/hooks/game";
 import { useMediaQuery } from "@/hooks/use-media-query";
 

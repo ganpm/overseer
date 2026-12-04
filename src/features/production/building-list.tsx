@@ -1,5 +1,5 @@
 import type { BuildingGroupInstance } from "pkg/overseer";
-import { useGameStore } from "@/context/game";
+import { useGameStore } from "@/context/game-store";
 import {
   InputGroup,
   InputGroupAddon,

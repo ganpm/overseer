@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { MarketData, TradeQuote } from "pkg/overseer";
 import { cn } from "@/lib/utils";
-import { useGameStore } from "@/context/game";
+import { useGameStore } from "@/context/game-store";
 import { useMoney } from "@/hooks/game";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

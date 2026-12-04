@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BuildingGroupInstance } from "pkg/overseer";
 import { cn } from "@/lib/utils";
-import { useGameStore } from "@/context/game";
+import { useGameStore } from "@/context/game-store";
 import { useCatalog, useGameSnapshot } from "@/hooks/game";
 import { Button } from "@/components/ui/button";
 import {
