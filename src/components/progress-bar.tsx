@@ -98,8 +98,8 @@ export interface ProgressBarProps {
 
 export function ProgressBar({
   value,
-  mode = "progress",
-  active = true,
+  mode,
+  active,
   rate = 1,
   durationMs = 0,
 }: ProgressBarProps) {

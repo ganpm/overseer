@@ -45,7 +45,7 @@ Re-run `npm run build:game` every time you change the Rust code.
 | `npm run build:game` | Build the Rust engine into `pkg/` with wasm-pack |
 | `npm run build` | Type-check and build the site into `dist/` |
 | `npm run preview` | Serve the production build locally |
-| `npm run lint` | Run ESLint |
+| `npm run lint` | Run oxlint |
 | `npm run audit` | Run npm audit |
 
 Every push to `main` builds the site and deploys it to GitHub Pages ([deploy.yml](.github/workflows/deploy.yml)).

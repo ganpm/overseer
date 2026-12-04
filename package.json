@@ -8,7 +8,7 @@
     "build": "npm run build:web",
     "build:web": "tsc -b && vite build",
     "build:game": "wasm-pack build --target web",
-    "lint": "eslint .",
+    "lint": "oxlint",
     "preview": "vite preview",
     "audit": "npm audit --omit=dev && npm audit"
   },
@@ -27,23 +27,19 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.0",
-    "@eslint/js": "^10.0.1",
-    "@rolldown/plugin-babel": "^0.2.3",
+    "@rolldown/plugin-babel": "^0.3.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/babel__core": "^7.20.5",
-    "@types/node": "^24.12.3",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
     "babel-plugin-react-compiler": "^1.0.0",
-    "eslint": "^10.16.0",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.2",
-    "globals": "^17.6.0",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "shadcn": "^4.24.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "~6.0.2",
-    "typescript-eslint": "^8.74.0",
+    "typescript": "^7.0.2",
     "vite": "^8.4.1"
   }
 }
