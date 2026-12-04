@@ -14,8 +14,8 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      "@": resolve(__dirname, "./src"),
-      "pkg": resolve(__dirname, "./pkg"),
+      "@": resolve(import.meta.dirname, "./src"),
+      "pkg": resolve(import.meta.dirname, "./pkg"),
     },
   },
 })
