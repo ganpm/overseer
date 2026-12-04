@@ -93,7 +93,7 @@ export function ThroughputChartCard({
         </span>
       </div>
       <div className="flex items-baseline gap-1">
-        <span className="font-medium text-lg">
+        <span className="font-medium text-lg tabular-nums">
           {amountFormatter.format(currentAmount)}
         </span>
         <span className="text-muted-foreground size-sm">
@@ -104,7 +104,7 @@ export function ThroughputChartCard({
   );
 
   const table = (
-    <div className="grid grid-cols-[max-content_repeat(2,1fr)] gap-x-3 gap-y-1">
+    <div className="grid grid-cols-[max-content_repeat(2,1fr)] gap-x-3 gap-y-1 tabular-nums">
 
       <div className="flex border-b border-border">
         <span>

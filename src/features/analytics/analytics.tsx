@@ -104,7 +104,7 @@ export function AnalyticsOverview({ layout = "mobile" }: AnalyticsOverviewProps)
           <div className="my-2">
             <PowerChartCard id={POWER_CHART_ID} series={powerChartData} orientation="horizontal" />
           </div>
-          <SectionHeading id={THROUGHPUT_SECTION_ID} className="mt-4">
+          <SectionHeading id={THROUGHPUT_SECTION_ID} className="mt-4 tabular-nums">
             Throughput ({nonzeroThroughputChartData.length})
           </SectionHeading>
           <ThroughputList
@@ -125,7 +125,7 @@ export function AnalyticsOverview({ layout = "mobile" }: AnalyticsOverviewProps)
   return (
     <Accordion multiple defaultValue={["throughput", "power"]}>
       <AccordionItem value="throughput">
-        <AccordionTrigger>Throughput ({nonzeroThroughputChartData.length})</AccordionTrigger>
+        <AccordionTrigger className="tabular-nums">Throughput ({nonzeroThroughputChartData.length})</AccordionTrigger>
         <AccordionContent>
           <ThroughputList
             searchQuery={searchQueryThroughput}

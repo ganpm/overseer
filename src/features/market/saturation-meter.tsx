@@ -26,7 +26,7 @@ export function SaturationMeter({ market, className }: { market: MarketData; cla
     <div className={cn("flex flex-col gap-3 rounded-md border border-border bg-card p-3 shadow-md", className)}>
       <div className="flex items-baseline justify-between">
         <span className="text-sm font-medium">Market pressure</span>
-        <span className={cn("text-sm font-medium", tone)}>
+        <span className={cn("text-sm font-medium tabular-nums", tone)}>
           {label} · {formatPercent(Math.max(saturation, 0))}
         </span>
       </div>

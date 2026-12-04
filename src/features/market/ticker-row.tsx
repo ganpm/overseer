@@ -61,7 +61,7 @@ export function TickerRow({ market, selected, onSelect }: TickerRowProps) {
             </span>
           )}
         </div>
-        <div className="truncate text-xs text-muted-foreground">
+        <div className="truncate text-xs text-muted-foreground tabular-nums">
           {resourceName} · {amount.toLocaleString()} held
         </div>
       </div>

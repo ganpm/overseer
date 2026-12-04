@@ -115,7 +115,7 @@ export function PowerChartCard({
   );
 
   const table = (
-    <div className="grid grid-cols-[max-content_repeat(3,1fr)] gap-x-3 gap-y-2">
+    <div className="grid grid-cols-[max-content_repeat(3,1fr)] gap-x-3 gap-y-2 tabular-nums">
 
       <div className="flex border-b border-border">
         <span>

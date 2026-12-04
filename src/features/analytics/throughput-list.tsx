@@ -50,7 +50,7 @@ export function ThroughputList({
             <Search />
           </InputGroupAddon>
           {searchQuery && (
-            <InputGroupAddon align="inline-end">{queriedCharts.length} results</InputGroupAddon>
+            <InputGroupAddon align="inline-end" className="tabular-nums">{queriedCharts.length} results</InputGroupAddon>
           )}
         </InputGroup>
         <SortController

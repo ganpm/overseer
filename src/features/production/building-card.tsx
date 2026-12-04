@@ -166,7 +166,7 @@ export function BuildingCard({
       <ProcessCard process={process} />
       <div className="flex items-center justify-between">
         {netTotalPower !== 0.0 && (
-          <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-secondary">
+          <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-secondary tabular-nums">
             <span className="flex gap-0">
               {consumesPower ? <DownIcon size={10} /> : <UpIcon size={10} />}
             </span>
@@ -179,7 +179,7 @@ export function BuildingCard({
             </span>
           </div>
         )}
-        <ColoredBadge variant={speedClass}>
+        <ColoredBadge variant={speedClass} className="tabular-nums">
           <SpeedIcon size={14} />
           {speedFmt(speed)}%
         </ColoredBadge>
@@ -246,7 +246,7 @@ export function BuildingCard({
                 <MinusIcon size={16} />
               </Button>
             )}
-            <span className="text-xs">{totalCount}</span>
+            <span className="text-xs tabular-nums">{totalCount}</span>
             <Button
               variant="outline"
               size="sm"

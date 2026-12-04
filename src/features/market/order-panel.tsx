@@ -68,7 +68,7 @@ export function OrderPanel({ market, className }: { market: MarketData; classNam
     <div className={cn("flex flex-col gap-3 rounded-md border border-border bg-card p-3 shadow-md", className)}>
       <div className="flex items-baseline justify-between">
         <span className="text-sm font-medium">Trade</span>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-xs text-muted-foreground tabular-nums">
           {amount.toLocaleString()} in storage
         </span>
       </div>

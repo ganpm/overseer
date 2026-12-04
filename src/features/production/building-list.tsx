@@ -55,7 +55,7 @@ export function BuildingList({
             <Search />
           </InputGroupAddon>
           {searchQuery.trim() !== "" && (
-            <InputGroupAddon align="inline-end">{filteredBuildings.length} results</InputGroupAddon>
+            <InputGroupAddon align="inline-end" className="tabular-nums">{filteredBuildings.length} results</InputGroupAddon>
           )}
         </InputGroup>
         <SortController

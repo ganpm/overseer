@@ -130,7 +130,7 @@ export const ProductionOverview = ({ layout = "mobile" }: ProductionOverviewProp
   const buildingSections = (
     <>
       <AccordionItem value="power-generators">
-        <AccordionTrigger>Power Generators ({constructedGenerators.length})</AccordionTrigger>
+        <AccordionTrigger className="tabular-nums">Power Generators ({constructedGenerators.length})</AccordionTrigger>
         <AccordionContent>
           <BuildingList
             availableBuildings={availableGenerators}
@@ -147,7 +147,7 @@ export const ProductionOverview = ({ layout = "mobile" }: ProductionOverviewProp
         </AccordionContent>
       </AccordionItem>
       <AccordionItem value="production-buildings">
-        <AccordionTrigger>Production Buildings ({constructedProducers.length})</AccordionTrigger>
+        <AccordionTrigger className="tabular-nums">Production Buildings ({constructedProducers.length})</AccordionTrigger>
         <AccordionContent>
           <BuildingList
             availableBuildings={availableProducers}
@@ -206,7 +206,7 @@ export const ProductionOverview = ({ layout = "mobile" }: ProductionOverviewProp
         )}
         aside={
           <>
-            <SectionHeading>Inventory ({inventory.length})</SectionHeading>
+            <SectionHeading className="tabular-nums">Inventory ({inventory.length})</SectionHeading>
             {inventoryList}
           </>
         }
@@ -222,7 +222,7 @@ export const ProductionOverview = ({ layout = "mobile" }: ProductionOverviewProp
     <Accordion multiple defaultValue={["power-generators", "production-buildings", "inventory"]}>
       {buildingSections}
       <AccordionItem value="inventory">
-        <AccordionTrigger>Inventory ({inventory.length})</AccordionTrigger>
+        <AccordionTrigger className="tabular-nums">Inventory ({inventory.length})</AccordionTrigger>
         <AccordionContent>
           {inventoryList}
         </AccordionContent>

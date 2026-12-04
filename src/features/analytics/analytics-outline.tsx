@@ -137,7 +137,7 @@ function OutlineButton({ node, active, onSelect, className }: OutlineButtonProps
       onClick={() => onSelect(node.id)}
       aria-current={active ? "location" : undefined}
       className={cn(
-        "w-full truncate rounded-sm px-2 py-1 text-left text-sm transition-colors",
+        "w-full truncate rounded-sm px-2 py-1 text-left text-sm tabular-nums transition-colors",
         "hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className,
         active && "bg-muted text-foreground font-medium",
