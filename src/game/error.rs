@@ -15,4 +15,19 @@ pub enum GameError {
     ProcessNotFound {
         process_name: String,
     },
+    #[error("Not enough money: {required:.2} required, {available:.2} available.")]
+    InsufficientFunds {
+        required: f64,
+        available: f64,
+    },
+    #[error("Not enough {resource_name}: {requested} requested, {available} available.")]
+    InsufficientResources {
+        resource_name: String,
+        requested: i32,
+        available: i32,
+    },
+    #[error("No market exists for '{resource_name}'.")]
+    UnknownMarket {
+        resource_name: String,
+    },
 }

@@ -14,6 +14,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Hammer as BuildIcon } from "lucide-react";
 import { ProcessCard } from "@/features/production/process-card";
+import { useMoney } from "@/hooks/game";
+import { formatMoney } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 export interface AvailableBuilding {
   name: string;
@@ -29,6 +32,8 @@ export interface BuildMenuProps {
 /** Dropdown for constructing a building: pick the building, then the process it runs. */
 export function BuildMenu({ availableBuildings, label = "Build", variant }: BuildMenuProps) {
   const store = useGameStore();
+  const money = useMoney();
+  const game = store.getGame();
 
   return (
     <DropdownMenu>
@@ -43,7 +48,15 @@ export function BuildMenu({ availableBuildings, label = "Build", variant }: Buil
           {availableBuildings.map((building) => (
             <DropdownMenuSub key={building.name}>
               <DropdownMenuSubTrigger>
-                {building.name}
+                <span className="flex-1">{building.name}</span>
+                <span
+                  className={cn(
+                    "ml-4 text-xs tabular-nums",
+                    game.buildingCost(building.name, 1) <= money ? "text-muted-foreground" : "text-destructive",
+                  )}
+                >
+                  {formatMoney(game.buildingCost(building.name, 1))}
+                </span>
               </DropdownMenuSubTrigger>
               <DropdownMenuPortal>
                 <DropdownMenuSubContent className="w-90">
@@ -53,9 +66,10 @@ export function BuildMenu({ availableBuildings, label = "Build", variant }: Buil
                   {building.processOptions.map((processName) => (
                     <DropdownMenuItem
                       key={processName}
+                      disabled={game.buildingCost(building.name, 1) > money}
                       onClick={() => store.mutate(game => game.addBuilding(building.name, processName, 1))}
                     >
-                      <ProcessCard process={store.getGame().data.processes[processName]} />
+                      <ProcessCard process={game.data.processes[processName]} />
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuSubContent>

@@ -5,10 +5,23 @@ import type {
   ResourceAmount,
   Process,
   Building,
+  MarketConfig,
 } from "pkg/overseer";
+
+const MarketConfigSchema = z.object({
+  symbol: z.string().trim().min(1),
+  basePrice: z.number().positive(),
+  demand: z.number().positive(),
+  recovery: z.number().positive(),
+  volatility: z.number().nonnegative(),
+  spread: z.number().min(0).max(1),
+});
+
+type MarketConfigSchemaType = z.output<typeof MarketConfigSchema>;
 
 const ResourceSchema = z.object({
   name: z.string().trim().min(1),
+  market: MarketConfigSchema,
 });
 
 type ResourceSchemaType = z.output<typeof ResourceSchema>;
@@ -34,7 +47,7 @@ type ProcessSchemaType = z.output<typeof ProcessSchema>;
 const BuildingSchema = z.object({
   name: z.string().trim().min(1),
   processOptions: z.array(z.string().trim().min(1)),
-  cost: z.array(ResourceAmountSchema),
+  cost: z.number().nonnegative(),
 });
 
 type BuildingSchemaType = z.output<typeof BuildingSchema>;
@@ -92,6 +105,7 @@ type Expect<T extends true> = T;
 // TypeScript types and the Zod schema types are no longer in sync.
 // Exported so type assertions do not generate unused variable errors
 export type SchemaTypeAssertions = [
+  Expect<Equal<MarketConfig, MarketConfigSchemaType>>,
   Expect<Equal<Resource, ResourceSchemaType>>,
   Expect<Equal<ResourceAmount, ResourceAmountSchemaType>>,
   Expect<Equal<Process, ProcessSchemaType>>,

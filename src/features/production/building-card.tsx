@@ -23,6 +23,9 @@ import { ProcessCard } from "@/features/production/process-card";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
+import { useGameStore } from "@/context/game";
+import { useMoney } from "@/hooks/game";
+import { formatMoney } from "@/lib/format";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -86,6 +89,11 @@ export function BuildingCard({
   const { name, totalCount, activeCount, process, enabled, inputBuffer } = buildingGroup;
   const [dialogMode, setDialogMode] = useState<DialogMode>(null);
   const [quantity, setQuantity] = useState(1);
+  const store = useGameStore();
+  const money = useMoney();
+  const nextCost = store.getGame().buildingCost(name, 1);
+  const addCost = store.getGame().buildingCost(name, quantity);
+  const canAfford = nextCost <= money;
 
   const closeDialog = () => setDialogMode(null);
   const handleOpenChange = (value: React.SetStateAction<boolean>) => {
@@ -239,8 +247,15 @@ export function BuildingCard({
               </Button>
             )}
             <span className="text-xs">{totalCount}</span>
-            <Button variant="outline" size="sm" onClick={() => changeCount(1)}>
-              <PlusIcon size={16} />  
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => changeCount(1)}
+              disabled={!canAfford}
+              title={`Build another for ${formatMoney(nextCost)}`}
+              aria-label={`Build another ${name} for ${formatMoney(nextCost)}`}
+            >
+              <PlusIcon size={16} />
             </Button>
           </div>
           <DropdownMenu>
@@ -299,6 +314,12 @@ export function BuildingCard({
                   setQuantity(Number.isNaN(value) ? 1 : Math.max(1, value));
                 }}
               />
+              {dialogMode === "add" && (
+                <p className={cn("text-sm", addCost <= money ? "text-muted-foreground" : "text-destructive")}>
+                  Costs {formatMoney(addCost)}
+                  {addCost > money && ` (you have ${formatMoney(money)}; as many as you can afford will be built)`}.
+                </p>
+              )}
               {dialogMode === "remove" && (
                 <>
                   {quantity === totalCount ? (
@@ -311,7 +332,7 @@ export function BuildingCard({
                     </p>
                   )}
                   <p className="text-sm text-muted-foreground">
-                    This action cannot be undone.
+                    You get back half of what they cost.
                   </p>
                 </>
               )}
@@ -332,7 +353,7 @@ export function BuildingCard({
         {dialogMode === "removeAll" && (
           <div className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">
-              Remove {totalCount === 1 ? `${name} building` : `all ${totalCount} ${name} buildings`}? This action cannot be undone.
+              Remove {totalCount === 1 ? `${name} building` : `all ${totalCount} ${name} buildings`}? You get back half of what they cost.
             </p>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={closeDialog}>

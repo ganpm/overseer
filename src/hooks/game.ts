@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { useGameStore } from "@/context/game";
 import type { GameSnapshot } from "@/store/game";
-import type { ThroughputChartData, PowerChartData, Catalog } from "pkg/overseer";
+import type { ThroughputChartData, PowerChartData, Catalog, MarketData, FinanceChartData } from "pkg/overseer";
 
 // Selector hooks
 
@@ -30,4 +30,19 @@ export const useCatalog = (): Catalog => {
 export const usePause = (): [boolean, () => void] => {
   const store = useGameStore();
   return [useSyncExternalStore(store.subscribe, store.getPause), store.togglePause];
+}
+
+export const useMoney = (): number => {
+  const store = useGameStore();
+  return useSyncExternalStore(store.subscribe, () => store.getSnapshot().money);
+}
+
+export const useMarketData = (): MarketData[] => {
+  const store = useGameStore();
+  return useSyncExternalStore(store.subscribe, store.getMarketData);
+}
+
+export const useFinanceChartData = (): FinanceChartData => {
+  const store = useGameStore();
+  return useSyncExternalStore(store.subscribe, store.getFinanceChartData);
 }

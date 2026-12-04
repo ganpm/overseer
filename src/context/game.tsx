@@ -74,7 +74,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
       .then(() => {
         if (cancelled) return;
         const GameData = GameDataSchema.parse(JSONGameData);
-        const game = new Game(GameData, SAMPLE_LENGTH, SAMPLE_INTERVAL_MS);
+        const game = new Game(GameData, SAMPLE_LENGTH, SAMPLE_INTERVAL_MS, Date.now());
         setStore(new GameStore(game));
       })
       .catch((error: unknown) => {

@@ -90,6 +90,13 @@
     --warning-foreground: var(--color-yellow-600);
     --offline: color-mix(in oklab, var(--color-gray-600) 10%, transparent);
     --offline-foreground: var(--color-gray-600);
+
+    /* Categorical series (dataviz reference palette, fixed order) */
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --series-3: #00b894;
+    --series-4: #f2a600;
+    --series-other: #8c8c8c;
 }
 
 .dark {
@@ -133,6 +140,13 @@
     --warning-foreground: var(--color-yellow-400);
     --offline: color-mix(in oklab, var(--color-gray-400) 20%, transparent);
     --offline-foreground: var(--color-gray-400);
+
+    /* Categorical series (dataviz reference palette, dark steps) */
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-other: #7a7a7a;
 }
 
 @layer base {

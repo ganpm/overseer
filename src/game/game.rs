@@ -3,6 +3,16 @@ use std::collections::{HashMap, VecDeque, hash_map::Entry};
 use tsify::Tsify;
 use wasm_bindgen::prelude::*;
 use crate::game::error::GameError;
+use crate::game::market::{AutoSellRule, Market, MarketConfig, Rng, TradeQuote};
+
+/// Money the player starts with.
+const STARTING_MONEY: f64 = 100.0;
+
+/// Each additional copy of a building type costs this much more than the previous one.
+const BUILDING_COST_GROWTH: f64 = 1.08;
+
+/// Fraction of the purchase price refunded when a building is removed.
+const BUILDING_REFUND_RATIO: f64 = 0.5;
 
 /// Represents a resource in the game.
 #[derive(Tsify, Serialize, Deserialize, Clone)]
@@ -10,6 +20,7 @@ use crate::game::error::GameError;
 #[serde(rename_all = "camelCase")]
 pub struct Resource {
     name: String,
+    market: MarketConfig,
 }
 
 /// Represents a specific amount of a resource.
@@ -41,7 +52,8 @@ pub struct Process {
 pub struct Building {
     name: String,
     process_options: Vec<String>,
-    cost: Vec<ResourceAmount>,
+    /// Base money cost of the first copy; later copies grow by `BUILDING_COST_GROWTH`.
+    cost: f64,
 }
 
 /// Represents an instance of a process running in a building.
@@ -217,6 +229,108 @@ pub struct PowerChartData {
     points: Vec<PowerDataPoint>,
 }
 
+/// One sample of a resource market's price over a sample interval.
+#[derive(Tsify, Serialize, Deserialize, Clone, Copy)]
+#[tsify(into_wasm_abi)]
+#[serde(rename_all = "camelCase")]
+pub struct PricePoint {
+    timestamp: f64,
+    open: f64,
+    high: f64,
+    low: f64,
+    close: f64,
+    /// Fair price at the end of the interval.
+    fair: f64,
+    /// Units traded (bought and sold) during the interval.
+    volume: i32,
+}
+
+/// Snapshot of one resource market for the UI.
+#[derive(Tsify, Serialize, Deserialize, Clone)]
+#[tsify(into_wasm_abi)]
+#[serde(rename_all = "camelCase")]
+pub struct MarketData {
+    resource_name: String,
+    symbol: String,
+    price: f64,
+    fair_price: f64,
+    base_price: f64,
+    /// Sweet-spot sell rate in units per second.
+    demand: f64,
+    spread: f64,
+    /// Overhang relative to market depth; 1.0 equals steady selling at `demand`.
+    saturation: f64,
+    /// Relative price change over the sample window.
+    change: f64,
+    /// Units the player holds.
+    amount: i32,
+    auto_sell: Option<AutoSellRule>,
+    points: Vec<PricePoint>,
+}
+
+/// Money flow over one sample interval.
+#[derive(Tsify, Serialize, Deserialize, Clone)]
+#[tsify(into_wasm_abi)]
+#[serde(rename_all = "camelCase")]
+pub struct FinancePoint {
+    timestamp: f64,
+    /// Money earned from sales.
+    revenue: f64,
+    /// Money spent buying resources.
+    purchases: f64,
+    /// Money spent on buildings, net of refunds.
+    construction: f64,
+    /// Balance at the end of the interval.
+    balance: f64,
+    /// Sales revenue by resource name.
+    revenue_by_resource: HashMap<String, f64>,
+}
+
+/// Finance summary for the dashboard.
+#[derive(Tsify, Serialize, Deserialize, Clone)]
+#[tsify(into_wasm_abi)]
+#[serde(rename_all = "camelCase")]
+pub struct FinanceChartData {
+    balance: f64,
+    total_revenue: f64,
+    total_purchases: f64,
+    total_construction: f64,
+    current_revenue_rate: f64,
+    average_revenue_rate: f64,
+    average_spend_rate: f64,
+    average_net_rate: f64,
+    /// Sales revenue by resource over the sample window.
+    revenue_by_resource: HashMap<String, f64>,
+    points: Vec<FinancePoint>,
+}
+
+#[derive(Clone, Copy)]
+struct PriceWindow {
+    open: f64,
+    high: f64,
+    low: f64,
+    volume: i32,
+}
+
+impl PriceWindow {
+    fn starting_at(price: f64) -> PriceWindow {
+        PriceWindow { open: price, high: price, low: price, volume: 0 }
+    }
+
+    fn observe(&mut self, price: f64) {
+        self.high = self.high.max(price);
+        self.low = self.low.min(price);
+    }
+}
+
+#[derive(Default)]
+struct FinanceWindow {
+    revenue: f64,
+    purchases: f64,
+    construction: f64,
+    revenue_by_resource: HashMap<String, f64>,
+}
+
 /// Represents the state of the game, including the player's inventory, constructed buildings, and available processes.
 #[wasm_bindgen]
 pub struct Game {
@@ -251,6 +365,40 @@ pub struct Game {
 
     /// Internal database for game data
     catalog: Catalog,
+
+    /// Resource names in the order they are declared in the game data.
+    resource_order: Vec<String>,
+
+    /// The player's money.
+    money: f64,
+
+    /// One market per resource.
+    markets: HashMap<String, Market>,
+
+    /// Random source for market price movement.
+    rng: Rng,
+
+    /// Auto-sell rules by resource.
+    auto_sell: HashMap<String, AutoSellRule>,
+
+    /// Fractional units owed to auto-sell, carried across ticks.
+    auto_sell_carry: HashMap<String, f64>,
+
+    /// Open/high/low/volume accumulators for the current sample interval.
+    price_window: HashMap<String, PriceWindow>,
+
+    /// Price history by resource.
+    price_tracker: HashMap<String, VecDeque<PricePoint>>,
+
+    /// Money flow accumulator for the current sample interval.
+    finance_window: FinanceWindow,
+
+    /// Money flow history.
+    finance_tracker: VecDeque<FinancePoint>,
+
+    total_revenue: f64,
+    total_purchases: f64,
+    total_construction: f64,
 }
 
 
@@ -264,12 +412,66 @@ impl Game {
         #[wasm_bindgen(js_name = "sampleLength")]
         sample_length: usize,
         #[wasm_bindgen(js_name = "sampleInterval")]
-        sample_interval: f64
+        sample_interval: f64,
+        // Seed for market randomness. Passed as a number since u64 would require a BigInt.
+        #[wasm_bindgen(js_name = "seed")]
+        seed: f64,
     ) -> Game {
         let data = Self::create_data_from(&json_data);
         let catalog = Self::create_catalog_from(&json_data, &data);
         let power_tracker = Self::create_power_tracker_from(sample_length, sample_interval as u32);
+        let resource_order: Vec<String> = json_data.resources.iter().map(|r| r.name.clone()).collect();
+        let markets: HashMap<String, Market> = json_data
+            .resources
+            .iter()
+            .map(|r| (r.name.clone(), Market::new(r.market.clone())))
+            .collect();
+        let price_window = markets
+            .iter()
+            .map(|(name, market)| (name.clone(), PriceWindow::starting_at(market.mid())))
+            .collect();
+        let price_tracker = markets
+            .iter()
+            .map(|(name, market)| {
+                let price = market.mid();
+                let points = (0..sample_length)
+                    .map(|i| PricePoint {
+                        timestamp: -(((sample_length - 1 - i) as f64) * sample_interval),
+                        open: price,
+                        high: price,
+                        low: price,
+                        close: price,
+                        fair: market.fair,
+                        volume: 0,
+                    })
+                    .collect();
+                (name.clone(), points)
+            })
+            .collect();
+        let finance_tracker = (0..sample_length)
+            .map(|i| FinancePoint {
+                timestamp: -(((sample_length - 1 - i) as f64) * sample_interval),
+                revenue: 0.0,
+                purchases: 0.0,
+                construction: 0.0,
+                balance: STARTING_MONEY,
+                revenue_by_resource: HashMap::new(),
+            })
+            .collect();
         Game {
+            resource_order,
+            money: STARTING_MONEY,
+            markets,
+            rng: Rng::new(seed.abs() as u64),
+            auto_sell: HashMap::new(),
+            auto_sell_carry: HashMap::new(),
+            price_window,
+            price_tracker,
+            finance_window: FinanceWindow::default(),
+            finance_tracker,
+            total_revenue: 0.0,
+            total_purchases: 0.0,
+            total_construction: 0.0,
             inventory: HashMap::new(),
             buildings: HashMap::new(),
             sample_length,
@@ -309,6 +511,9 @@ impl Game {
         self.catalog.clone()
     }
 
+    /// Adds (positive `count`) or removes (negative `count`) buildings from a group.
+    /// Adding charges money with escalating cost and builds as many as the player can afford.
+    /// Removing refunds part of the price. Returns the number of buildings actually added or removed.
     #[wasm_bindgen(js_name = "addBuilding")]
     pub fn add_building(
         &mut self,
@@ -318,65 +523,51 @@ impl Game {
         process_name: &str,
         #[wasm_bindgen(js_name = "count")]
         count: i32,
-    ) -> Result<(), JsError> {
+    ) -> Result<u32, JsError> {
         if count == 0 {
-            return Ok(());
+            return Ok(0);
         }
 
+        // Retrieve the building from the game data, returning an error if it doesn't exist.
+        let building = self.data.buildings.get(building_name)
+            .ok_or_else(|| GameError::BuildingNotFound {
+                building_name: building_name.to_string(),
+            })?;
+        let base_cost = building.cost;
+        let owned = self.owned_count(building_name);
         let key = (building_name.to_string(), process_name.to_string());
 
         if count > 0 {
-            let requested = count as u32;
+            // Check that the process exists and is compatible before charging anything.
+            let process = self.data.processes.get(process_name)
+                .ok_or_else(|| GameError::ProcessNotFound {
+                    process_name: process_name.to_string(),
+                })?;
+            building.process_options
+                .iter()
+                .any(|p| p == process_name)
+                .then_some(())
+                .ok_or_else(|| GameError::IncompatibleProcess {
+                    building_name: building_name.to_string(),
+                    process_name: process_name.to_string(),
+                })?;
 
-            let buildable = requested;
-            // let buildable = Self::max_affordable(&self.inventory, &building.cost, requested);
-            // if buildable == 0 {
-            //     // TODO: Consider returning an error or warning if the player cannot afford any buildings.
-            //     return Ok(()); 
-            // }
+            let buildable = Self::max_affordable_copies(base_cost, owned, count as u32, self.money);
+            if buildable == 0 {
+                return Ok(0);
+            }
+            let price = Self::copies_cost(base_cost, owned, buildable);
+            self.money -= price;
+            self.finance_window.construction += price;
+            self.total_construction += price;
 
-            // Match entry here instead of chaining since chaining does not allow for early returns with errors.
             match self.buildings.entry(key) {
                 Entry::Occupied(mut entry) => {
-                    // Group already exists, pay for new buildings,
-                    // and add them in as idle, leaving the running cycle unaffected.
-                    // for cost in &building.cost {
-                    //     *self.inventory.entry(cost.resource.clone()).or_insert(0.0) -=
-                    //         cost.amount * buildable as f64;
-                    // }
-
+                    // Group already exists: add the new buildings as idle, leaving the running cycle unaffected.
                     let group = entry.get_mut();
                     group.total_count = group.total_count.saturating_add(buildable);
                 },
                 Entry::Vacant(entry) => {
-                    // Retrieve the building from the game data, returning an error if it doesn't exist.
-                    let building = self.data.buildings.get(building_name)
-                        .ok_or_else(|| GameError::BuildingNotFound {
-                            building_name: building_name.to_string(),
-                        })?;
-
-                    // Retrieve the process from the game data, returning an error if it doesn't exist.
-                    let process = self.data.processes.get(process_name)
-                        .ok_or_else(|| GameError::ProcessNotFound {
-                            process_name: process_name.to_string(),
-                        })?;
-
-                    // Check if the process is compatible with the building.
-                    building.process_options
-                        .iter()
-                        .any(|p| p == process_name)
-                        .then_some(())
-                        .ok_or_else(|| GameError::IncompatibleProcess {
-                            building_name: building_name.to_string(),
-                            process_name: process_name.to_string(),
-                        })?;
-
-                    // Pay the cost
-                    //for cost in &building.cost {
-                    //    *self.inventory.entry(cost.resource.clone()).or_insert(0.0) -=
-                    //        cost.amount * buildable as f64;
-                    //}
-
                     entry.insert(BuildingGroupInstance {
                         name: building_name.to_string(),
                         process: ProcessInstance {
@@ -397,34 +588,292 @@ impl Game {
                     });
                 }
             }
+            Ok(buildable)
         } else {
-            if let Entry::Occupied(mut entry) = self.buildings.entry(key) {
-                let group = entry.get_mut();
-                let count_to_remove = count.unsigned_abs();
-                let from_active = count_to_remove.min(group.active_count);
-                let from_total = count_to_remove.min(group.total_count);
+            let Entry::Occupied(mut entry) = self.buildings.entry(key) else {
+                return Ok(0);
+            };
+            let group = entry.get_mut();
+            let count_to_remove = count.unsigned_abs().min(group.total_count);
+            let from_active = count_to_remove.min(group.active_count);
 
-                group.active_count = group.active_count.saturating_sub(from_active);
-                group.total_count = group.total_count.saturating_sub(from_total);
+            group.active_count = group.active_count.saturating_sub(from_active);
+            group.total_count = group.total_count.saturating_sub(count_to_remove);
 
-                // Buffer capacity shrinks with total_count; drop any amount that no longer fits.
-                let total_count = group.total_count as i32;
-                for input in &group.process.inputs {
-                    let max_amount = input.amount.saturating_mul(total_count);
-                    if let Some(buffered) = group.input_buffer.get_mut(&input.resource) {
-                        if *buffered > max_amount {
-                            *buffered = max_amount;
-                        }
+            // Buffer capacity shrinks with total_count; drop any amount that no longer fits.
+            let total_count = group.total_count as i32;
+            for input in &group.process.inputs {
+                let max_amount = input.amount.saturating_mul(total_count);
+                if let Some(buffered) = group.input_buffer.get_mut(&input.resource) {
+                    if *buffered > max_amount {
+                        *buffered = max_amount;
                     }
                 }
+            }
 
-                if group.total_count == 0 {
-                    entry.remove();
-                }
+            if group.total_count == 0 {
+                entry.remove();
+            }
+
+            // Refund part of what the most recently built copies cost.
+            let refund = BUILDING_REFUND_RATIO
+                * Self::copies_cost(base_cost, owned.saturating_sub(count_to_remove), count_to_remove);
+            self.money += refund;
+            self.finance_window.construction -= refund;
+            self.total_construction -= refund;
+
+            Ok(count_to_remove)
+        }
+    }
+
+    /// Total price of the next `count` copies of a building type, given how many the player owns.
+    #[wasm_bindgen(js_name = "buildingCost")]
+    pub fn building_cost(
+        &self,
+        #[wasm_bindgen(js_name = "buildingName")]
+        building_name: &str,
+        #[wasm_bindgen(js_name = "count")]
+        count: u32,
+    ) -> Result<f64, JsError> {
+        let building = self.data.buildings.get(building_name)
+            .ok_or_else(|| GameError::BuildingNotFound {
+                building_name: building_name.to_string(),
+            })?;
+        Ok(Self::copies_cost(building.cost, self.owned_count(building_name), count))
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn money(&self) -> f64 {
+        self.money
+    }
+
+    /// Debug helper: grant (or remove) money.
+    #[wasm_bindgen(js_name = "addMoney")]
+    pub fn add_money(&mut self, amount: f64) {
+        if amount.is_finite() {
+            self.money += amount;
+        }
+    }
+
+    /// Debug helper: forget all money flow so far, keeping the current balance as the new start.
+    /// Used after scripted setup (like the demo build) so it doesn't show up as spending.
+    #[wasm_bindgen(js_name = "resetFinanceHistory")]
+    pub fn reset_finance_history(&mut self) {
+        self.total_revenue = 0.0;
+        self.total_purchases = 0.0;
+        self.total_construction = 0.0;
+        self.finance_window = FinanceWindow::default();
+        let balance = self.money;
+        for point in self.finance_tracker.iter_mut() {
+            point.revenue = 0.0;
+            point.purchases = 0.0;
+            point.construction = 0.0;
+            point.balance = balance;
+            point.revenue_by_resource.clear();
+        }
+    }
+
+    /// Price a trade without executing it. Positive `quantity` buys, negative sells.
+    #[wasm_bindgen(js_name = "quoteTrade")]
+    pub fn quote_trade(
+        &self,
+        #[wasm_bindgen(js_name = "resourceName")]
+        resource_name: &str,
+        #[wasm_bindgen(js_name = "quantity")]
+        quantity: i32,
+    ) -> Result<TradeQuote, JsError> {
+        let market = self.market(resource_name)?;
+        Ok(if quantity >= 0 {
+            market.quote_buy(quantity)
+        } else {
+            market.quote_sell(quantity.saturating_neg())
+        })
+    }
+
+    /// Sell `quantity` units from inventory.
+    #[wasm_bindgen(js_name = "sell")]
+    pub fn sell(
+        &mut self,
+        #[wasm_bindgen(js_name = "resourceName")]
+        resource_name: &str,
+        #[wasm_bindgen(js_name = "quantity")]
+        quantity: i32,
+    ) -> Result<TradeQuote, JsError> {
+        self.market(resource_name)?;
+        let available = self.inventory.get(resource_name).copied().unwrap_or(0);
+        if quantity <= 0 || quantity > available {
+            return Err(GameError::InsufficientResources {
+                resource_name: resource_name.to_string(),
+                requested: quantity,
+                available,
+            }.into());
+        }
+        Ok(self.execute_sell(resource_name, quantity))
+    }
+
+    /// Buy `quantity` units into inventory.
+    #[wasm_bindgen(js_name = "buy")]
+    pub fn buy(
+        &mut self,
+        #[wasm_bindgen(js_name = "resourceName")]
+        resource_name: &str,
+        #[wasm_bindgen(js_name = "quantity")]
+        quantity: i32,
+    ) -> Result<TradeQuote, JsError> {
+        let quote = self.market(resource_name)?.quote_buy(quantity.max(0));
+        if quantity <= 0 || quote.total > self.money {
+            return Err(GameError::InsufficientFunds {
+                required: quote.total,
+                available: self.money,
+            }.into());
+        }
+        if let Some(market) = self.markets.get_mut(resource_name) {
+            market.apply_buy(quantity);
+        }
+        self.money -= quote.total;
+        *self.inventory.entry(resource_name.to_string()).or_insert(0) += quantity;
+        self.finance_window.purchases += quote.total;
+        self.total_purchases += quote.total;
+        if let Some(window) = self.price_window.get_mut(resource_name) {
+            window.volume += quantity;
+        }
+        Ok(quote)
+    }
+
+    /// The most units of a resource the player can currently afford.
+    #[wasm_bindgen(js_name = "maxAffordable")]
+    pub fn max_affordable(
+        &self,
+        #[wasm_bindgen(js_name = "resourceName")]
+        resource_name: &str,
+    ) -> Result<i32, JsError> {
+        Ok(self.market(resource_name)?.max_affordable_buy(self.money))
+    }
+
+    /// Set or clear (`undefined`) the auto-sell rule for a resource.
+    #[wasm_bindgen(js_name = "setAutoSell")]
+    pub fn set_auto_sell(
+        &mut self,
+        #[wasm_bindgen(js_name = "resourceName")]
+        resource_name: &str,
+        #[wasm_bindgen(js_name = "rule")]
+        rule: Option<AutoSellRule>,
+    ) -> Result<(), JsError> {
+        self.market(resource_name)?;
+        self.auto_sell_carry.remove(resource_name);
+        match rule {
+            Some(rule) => {
+                self.auto_sell.insert(resource_name.to_string(), AutoSellRule {
+                    reserve: rule.reserve.max(0),
+                    min_price: rule.min_price.max(0.0),
+                    max_rate: rule.max_rate.max(0.0),
+                });
+            }
+            None => {
+                self.auto_sell.remove(resource_name);
+            }
+        }
+        Ok(())
+    }
+
+    #[wasm_bindgen(js_name = "getMarketData")]
+    pub fn get_market_data(&self) -> Vec<MarketData> {
+        self.resource_order
+            .iter()
+            .filter_map(|name| {
+                let market = self.markets.get(name)?;
+                let points: Vec<PricePoint> = self
+                    .price_tracker
+                    .get(name)
+                    .map(|p| p.iter().copied().collect())
+                    .unwrap_or_default();
+                let price = market.mid();
+                let first = points.first().map(|p| p.close).unwrap_or(price);
+                let change = if first > 0.0 { price / first - 1.0 } else { 0.0 };
+                Some(MarketData {
+                    resource_name: name.clone(),
+                    symbol: market.config.symbol.clone(),
+                    price,
+                    fair_price: market.fair,
+                    base_price: market.config.base_price,
+                    demand: market.config.demand,
+                    spread: market.config.spread,
+                    saturation: market.saturation(),
+                    change,
+                    amount: self.inventory.get(name).copied().unwrap_or(0),
+                    auto_sell: self.auto_sell.get(name).copied(),
+                    points,
+                })
+            })
+            .collect()
+    }
+
+    #[wasm_bindgen(js_name = "sampleMarketData")]
+    pub fn sample_market_data(
+        &mut self,
+        #[wasm_bindgen(js_name = "timestamp")]
+        timestamp: f64,
+    ) {
+        for (name, market) in &self.markets {
+            let close = market.mid();
+            let window = self
+                .price_window
+                .insert(name.clone(), PriceWindow::starting_at(close))
+                .unwrap_or_else(|| PriceWindow::starting_at(close));
+            let tracker = self.price_tracker.entry(name.clone()).or_default();
+            tracker.push_back(PricePoint {
+                timestamp,
+                open: window.open,
+                high: window.high.max(close),
+                low: window.low.min(close),
+                close,
+                fair: market.fair,
+                volume: window.volume,
+            });
+            while tracker.len() > self.sample_length {
+                tracker.pop_front();
             }
         }
 
-        Ok(())
+        let window = std::mem::take(&mut self.finance_window);
+        self.finance_tracker.push_back(FinancePoint {
+            timestamp,
+            revenue: window.revenue,
+            purchases: window.purchases,
+            construction: window.construction,
+            balance: self.money,
+            revenue_by_resource: window.revenue_by_resource,
+        });
+        while self.finance_tracker.len() > self.sample_length {
+            self.finance_tracker.pop_front();
+        }
+    }
+
+    #[wasm_bindgen(js_name = "getFinanceChartData")]
+    pub fn get_finance_chart_data(&self) -> FinanceChartData {
+        let points: Vec<FinancePoint> = self.finance_tracker.iter().cloned().collect();
+        let seconds = (self.sample_length as f64 * self.sample_interval / 1000.0).max(1e-9);
+        let interval_seconds = (self.sample_interval / 1000.0).max(1e-9);
+        let revenue: f64 = points.iter().map(|p| p.revenue).sum();
+        let spend: f64 = points.iter().map(|p| p.purchases + p.construction).sum();
+        let mut revenue_by_resource = HashMap::<String, f64>::new();
+        for point in &points {
+            for (name, amount) in &point.revenue_by_resource {
+                *revenue_by_resource.entry(name.clone()).or_insert(0.0) += amount;
+            }
+        }
+        FinanceChartData {
+            balance: self.money,
+            total_revenue: self.total_revenue,
+            total_purchases: self.total_purchases,
+            total_construction: self.total_construction,
+            current_revenue_rate: points.last().map(|p| p.revenue).unwrap_or(0.0) / interval_seconds,
+            average_revenue_rate: revenue / seconds,
+            average_spend_rate: spend / seconds,
+            average_net_rate: (revenue - spend) / seconds,
+            revenue_by_resource,
+            points,
+        }
     }
 
     #[wasm_bindgen(js_name = "setBuildingCycleSpeed")]
@@ -476,11 +925,17 @@ impl Game {
         // Distribute contested input resources into each group's buffer before groups try to start.
         self.tick_resource_allocation();
 
+        // Auto-sell only what is left after buildings have topped up their input buffers.
+        self.tick_auto_sell(delta_ms / 1000.0);
+
         // Distribute power for the current game tick
         self.tick_power_allocation();
 
         // Tick resource production for all building groups and determine if any state has changed.
         let changed = self.tick_resource_production(delta_ms);
+
+        // Move market prices.
+        self.tick_markets(delta_ms / 1000.0);
 
         changed
     }
@@ -601,6 +1056,100 @@ impl Game {
 
 
 impl Game {
+    fn market(&self, resource_name: &str) -> Result<&Market, GameError> {
+        self.markets.get(resource_name).ok_or_else(|| GameError::UnknownMarket {
+            resource_name: resource_name.to_string(),
+        })
+    }
+
+    /// Number of buildings of a type the player owns, across all processes.
+    fn owned_count(&self, building_name: &str) -> u32 {
+        self.buildings
+            .values()
+            .filter(|group| group.name == building_name)
+            .map(|group| group.total_count)
+            .sum()
+    }
+
+    /// Price of `count` copies when `owned` are already built: base * g^owned * (g^count - 1) / (g - 1).
+    fn copies_cost(base_cost: f64, owned: u32, count: u32) -> f64 {
+        if count == 0 || base_cost <= 0.0 {
+            return 0.0;
+        }
+        let g = BUILDING_COST_GROWTH;
+        base_cost * g.powi(owned as i32) * (g.powi(count as i32) - 1.0) / (g - 1.0)
+    }
+
+    /// The most copies (up to `requested`) affordable with `money`.
+    fn max_affordable_copies(base_cost: f64, owned: u32, requested: u32, money: f64) -> u32 {
+        if base_cost <= 0.0 {
+            return requested;
+        }
+        let g = BUILDING_COST_GROWTH;
+        // Solve base * g^owned * (g^k - 1) / (g - 1) <= money for k.
+        let first = base_cost * g.powi(owned as i32);
+        let k = ((money * (g - 1.0) / first + 1.0).ln() / g.ln()).floor();
+        let mut k = (k.max(0.0) as u32).min(requested);
+        while k > 0 && Self::copies_cost(base_cost, owned, k) > money + 1e-9 {
+            k -= 1;
+        }
+        k
+    }
+
+    fn execute_sell(&mut self, resource_name: &str, quantity: i32) -> TradeQuote {
+        let Some(market) = self.markets.get_mut(resource_name) else {
+            return TradeQuote::default();
+        };
+        let quote = market.quote_sell(quantity);
+        market.apply_sell(quantity);
+        *self.inventory.entry(resource_name.to_string()).or_insert(0) -= quantity;
+        self.money += quote.total;
+        self.total_revenue += quote.total;
+        self.finance_window.revenue += quote.total;
+        *self
+            .finance_window
+            .revenue_by_resource
+            .entry(resource_name.to_string())
+            .or_insert(0.0) += quote.total;
+        if let Some(window) = self.price_window.get_mut(resource_name) {
+            window.volume += quantity;
+        }
+        quote
+    }
+
+    /// Sell surplus inventory according to each auto-sell rule, at most `max_rate` units per second.
+    fn tick_auto_sell(&mut self, dt: f64) {
+        let rules: Vec<(String, AutoSellRule)> =
+            self.auto_sell.iter().map(|(k, v)| (k.clone(), *v)).collect();
+        for (name, rule) in rules {
+            let available = self.inventory.get(&name).copied().unwrap_or(0);
+            let excess = available - rule.reserve;
+            let price = self.markets.get(&name).map(|m| m.mid()).unwrap_or(0.0);
+            if excess <= 0 || price < rule.min_price || rule.max_rate <= 0.0 {
+                // Don't bank selling capacity while waiting, otherwise it would be dumped all at once.
+                self.auto_sell_carry.remove(&name);
+                continue;
+            }
+            let carry = self.auto_sell_carry.entry(name.clone()).or_insert(0.0);
+            *carry = (*carry + rule.max_rate * dt).min(rule.max_rate.max(1.0));
+            let quantity = (carry.floor() as i32).min(excess);
+            if quantity <= 0 {
+                continue;
+            }
+            *carry -= quantity as f64;
+            self.execute_sell(&name, quantity);
+        }
+    }
+
+    fn tick_markets(&mut self, dt: f64) {
+        for (name, market) in self.markets.iter_mut() {
+            market.tick(dt, &mut self.rng);
+            if let Some(window) = self.price_window.get_mut(name) {
+                window.observe(market.mid());
+            }
+        }
+    }
+
     fn create_data_from(json_data: &JSONGameData) -> GameData {
         let resources = json_data
             .resources
@@ -887,5 +1436,123 @@ impl Game {
         }
 
         changed
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TICK_MS: f64 = 50.0;
+
+    /// Loads game.json like the browser does: serde-wasm-bindgen accepts `1.0` for integer fields,
+    /// serde_json does not, so whole-number floats are normalized first.
+    fn load_data() -> JSONGameData {
+        fn normalize(value: &mut serde_json::Value) {
+            match value {
+                serde_json::Value::Number(n) => {
+                    if let Some(f) = n.as_f64() {
+                        if f.fract() == 0.0 && f.abs() < i64::MAX as f64 {
+                            *value = serde_json::Value::from(f as i64);
+                        }
+                    }
+                }
+                serde_json::Value::Array(items) => items.iter_mut().for_each(normalize),
+                serde_json::Value::Object(map) => map.values_mut().for_each(normalize),
+                _ => {}
+            }
+        }
+        let mut value: serde_json::Value =
+            serde_json::from_str(include_str!("../data/game.json")).expect("game.json parses");
+        normalize(&mut value);
+        serde_json::from_value(value).expect("game.json matches JSONGameData")
+    }
+
+    fn new_game() -> Game {
+        let mut game = Game::new(load_data(), 30, 1000.0, 42.0);
+        game.add_money(1e9);
+        game
+    }
+
+    fn build(game: &mut Game, building: &str, process: &str, count: i32) {
+        let built = game.add_building(building, process, count).ok().unwrap();
+        assert_eq!(built, count as u32, "{building} / {process}");
+    }
+
+    fn sell_all(game: &mut Game, resource: &str) {
+        let rule = AutoSellRule { reserve: 0, min_price: 0.0, max_rate: 1000.0 };
+        game.set_auto_sell(resource, Some(rule)).ok().unwrap();
+    }
+
+    /// Average revenue per second over the second half of a 10 minute run.
+    fn revenue_rate(game: &mut Game) -> f64 {
+        let ticks = (600_000.0 / TICK_MS) as usize;
+        let mut start = 0.0;
+        for i in 0..ticks {
+            if i == ticks / 2 {
+                start = game.total_revenue;
+            }
+            game.tick(TICK_MS);
+        }
+        (game.total_revenue - start) / 300.0
+    }
+
+    fn raw_strategy(miners: i32) -> f64 {
+        let mut game = new_game();
+        build(&mut game, "Wind Turbine", "Wind Energy Production", (miners + 7) / 8);
+        build(&mut game, "Miner", "Iron Ore Mining", miners);
+        sell_all(&mut game, "Iron Ore");
+        revenue_rate(&mut game)
+    }
+
+    #[test]
+    fn deeper_chains_earn_more_per_building() {
+        // Twelve production buildings each, with enough power.
+        let raw = raw_strategy(12);
+
+        let mut game = new_game();
+        build(&mut game, "Wind Turbine", "Wind Energy Production", 3);
+        build(&mut game, "Miner", "Iron Ore Mining", 4);
+        build(&mut game, "Smelter", "Iron Ore Smelting", 8);
+        sell_all(&mut game, "Iron Ingot");
+        let ingot = revenue_rate(&mut game);
+
+        let mut game = new_game();
+        build(&mut game, "Wind Turbine", "Wind Energy Production", 4);
+        build(&mut game, "Miner", "Iron Ore Mining", 1);
+        build(&mut game, "Smelter", "Iron Ore Smelting", 2);
+        build(&mut game, "Assembler", "Magnet Production", 2);
+        build(&mut game, "Miner", "Copper Ore Mining", 1);
+        build(&mut game, "Smelter", "Copper Ore Smelting", 1);
+        build(&mut game, "Assembler", "Copper Wire Production", 1);
+        build(&mut game, "Fabricator", "Electromagnet Production", 4);
+        sell_all(&mut game, "Electromagnet");
+        let electromagnet = revenue_rate(&mut game);
+
+        println!("$/s with 12 buildings: ore {raw:.2}, ingot {ingot:.2}, electromagnet {electromagnet:.2}");
+        assert!(raw < ingot, "ore {raw} should earn less than ingot {ingot}");
+        assert!(ingot < electromagnet, "ingot {ingot} should earn less than electromagnet {electromagnet}");
+    }
+
+    #[test]
+    fn raw_market_saturates() {
+        let twenty = raw_strategy(20);
+        let forty = raw_strategy(40);
+        println!("Iron Ore $/s: 20 miners {twenty:.2}, 40 miners {forty:.2}");
+        assert!(forty < twenty, "dumping 40/s ({forty}) should earn less than 20/s ({twenty})");
+    }
+
+    #[test]
+    fn building_cost_escalates_and_refunds() {
+        let mut game = Game::new(load_data(), 30, 1000.0, 1.0);
+        assert_eq!(game.money(), STARTING_MONEY);
+        // $100 buys 7 miners at $10 * 1.08^n (10 + 10.8 + ... = 89.2), not 8 (106.4).
+        assert_eq!(game.add_building("Miner", "Iron Ore Mining", 100).ok().unwrap(), 7);
+        let spent = STARTING_MONEY - game.money();
+        assert!((spent - Game::copies_cost(10.0, 0, 7)).abs() < 1e-9);
+        // Removing one refunds half of the last copy's price.
+        let before = game.money();
+        game.add_building("Miner", "Iron Ore Mining", -1).ok().unwrap();
+        assert!((game.money() - before - 0.5 * 10.0 * 1.08f64.powi(6)).abs() < 1e-9);
     }
 }

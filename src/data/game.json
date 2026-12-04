@@ -1,19 +1,159 @@
 {
 	"resources": [
-		{ "name": "Iron Ore" },
-		{ "name": "Copper Ore" },
-		{ "name": "Stone" },
-		{ "name": "Silica" },
-		{ "name": "Coal" },
-		{ "name": "Water" },
-		{ "name": "Crude Oil" },
-		{ "name": "Iron Ingot" },
-		{ "name": "Copper Ingot" },
-		{ "name": "Silicon" },
-		{ "name": "Refined Oil" },
-		{ "name": "Magnet" },
-		{ "name": "Copper Wire" },
-		{ "name": "Electromagnet" }
+		{
+			"name": "Iron Ore",
+			"market": {
+				"symbol": "FEOR",
+				"basePrice": 1.0,
+				"demand": 20,
+				"recovery": 10,
+				"volatility": 0.01,
+				"spread": 0.02
+			}
+		},
+		{
+			"name": "Copper Ore",
+			"market": {
+				"symbol": "CUOR",
+				"basePrice": 1.0,
+				"demand": 20,
+				"recovery": 10,
+				"volatility": 0.01,
+				"spread": 0.02
+			}
+		},
+		{
+			"name": "Stone",
+			"market": {
+				"symbol": "STNE",
+				"basePrice": 0.8,
+				"demand": 25,
+				"recovery": 10,
+				"volatility": 0.01,
+				"spread": 0.02
+			}
+		},
+		{
+			"name": "Silica",
+			"market": {
+				"symbol": "SLCA",
+				"basePrice": 1.0,
+				"demand": 20,
+				"recovery": 10,
+				"volatility": 0.01,
+				"spread": 0.02
+			}
+		},
+		{
+			"name": "Coal",
+			"market": {
+				"symbol": "COAL",
+				"basePrice": 1.5,
+				"demand": 15,
+				"recovery": 10,
+				"volatility": 0.01,
+				"spread": 0.02
+			}
+		},
+		{
+			"name": "Water",
+			"market": {
+				"symbol": "H2O",
+				"basePrice": 0.5,
+				"demand": 30,
+				"recovery": 10,
+				"volatility": 0.01,
+				"spread": 0.02
+			}
+		},
+		{
+			"name": "Crude Oil",
+			"market": {
+				"symbol": "CRDE",
+				"basePrice": 1.5,
+				"demand": 15,
+				"recovery": 10,
+				"volatility": 0.01,
+				"spread": 0.02
+			}
+		},
+		{
+			"name": "Iron Ingot",
+			"market": {
+				"symbol": "FEIN",
+				"basePrice": 4.5,
+				"demand": 8,
+				"recovery": 20,
+				"volatility": 0.02,
+				"spread": 0.04
+			}
+		},
+		{
+			"name": "Copper Ingot",
+			"market": {
+				"symbol": "CUIN",
+				"basePrice": 4.5,
+				"demand": 8,
+				"recovery": 20,
+				"volatility": 0.02,
+				"spread": 0.04
+			}
+		},
+		{
+			"name": "Silicon",
+			"market": {
+				"symbol": "SLCN",
+				"basePrice": 6.0,
+				"demand": 6,
+				"recovery": 20,
+				"volatility": 0.02,
+				"spread": 0.04
+			}
+		},
+		{
+			"name": "Refined Oil",
+			"market": {
+				"symbol": "ROIL",
+				"basePrice": 9.0,
+				"demand": 4,
+				"recovery": 20,
+				"volatility": 0.02,
+				"spread": 0.04
+			}
+		},
+		{
+			"name": "Magnet",
+			"market": {
+				"symbol": "MAGN",
+				"basePrice": 10.0,
+				"demand": 4,
+				"recovery": 30,
+				"volatility": 0.03,
+				"spread": 0.06
+			}
+		},
+		{
+			"name": "Copper Wire",
+			"market": {
+				"symbol": "CWIR",
+				"basePrice": 4.0,
+				"demand": 8,
+				"recovery": 30,
+				"volatility": 0.03,
+				"spread": 0.06
+			}
+		},
+		{
+			"name": "Electromagnet",
+			"market": {
+				"symbol": "EMAG",
+				"basePrice": 33.0,
+				"demand": 2,
+				"recovery": 60,
+				"volatility": 0.05,
+				"spread": 0.1
+			}
+		}
 	],
 	"processes": [
 		{
@@ -21,7 +161,9 @@
 			"duration": 0.0,
 			"powerConsumption": 0.0,
 			"powerGeneration": 4.0,
-			"inputs": [{ "amount": 0.0, "resource": "Sunlight" }],
+			"inputs": [
+				{ "amount": 0.0, "resource": "Sunlight" }
+			],
 			"outputs": []
 		},
 		{
@@ -29,7 +171,9 @@
 			"duration": 0.0,
 			"powerConsumption": 0.0,
 			"powerGeneration": 8.0,
-			"inputs": [{ "amount": 0.0, "resource": "Wind" }],
+			"inputs": [
+				{ "amount": 0.0, "resource": "Wind" }
+			],
 			"outputs": []
 		},
 		{
@@ -37,7 +181,9 @@
 			"duration": 0.0,
 			"powerConsumption": 0.0,
 			"powerGeneration": 8.0,
-			"inputs": [{ "amount": 0.0, "resource": "Water" }],
+			"inputs": [
+				{ "amount": 0.0, "resource": "Water" }
+			],
 			"outputs": []
 		},
 		{
@@ -45,7 +191,9 @@
 			"duration": 1.0,
 			"powerConsumption": 0.0,
 			"powerGeneration": 16.0,
-			"inputs": [{ "amount": 1.0, "resource": "Coal" }],
+			"inputs": [
+				{ "amount": 1.0, "resource": "Coal" }
+			],
 			"outputs": []
 		},
 		{
@@ -53,56 +201,84 @@
 			"duration": 1.0,
 			"powerConsumption": 1.0,
 			"powerGeneration": 0.0,
-			"inputs": [{ "amount": 0.0, "resource": "Iron Ore Mine" }],
-			"outputs": [{ "amount": 1.0, "resource": "Iron Ore" }]
+			"inputs": [
+				{ "amount": 0.0, "resource": "Iron Ore Mine" }
+			],
+			"outputs": [
+				{ "amount": 1.0, "resource": "Iron Ore" }
+			]
 		},
 		{
 			"name": "Copper Ore Mining",
 			"duration": 1.0,
 			"powerConsumption": 1.0,
 			"powerGeneration": 0.0,
-			"inputs": [{ "amount": 0.0, "resource": "Copper Ore Mine" }],
-			"outputs": [{ "amount": 1.0, "resource": "Copper Ore" }]
+			"inputs": [
+				{ "amount": 0.0, "resource": "Copper Ore Mine" }
+			],
+			"outputs": [
+				{ "amount": 1.0, "resource": "Copper Ore" }
+			]
 		},
 		{
 			"name": "Stone Mining",
 			"duration": 1.0,
 			"powerConsumption": 1.0,
 			"powerGeneration": 0.0,
-			"inputs": [{ "amount": 0.0, "resource": "Stone Quarry" }],
-			"outputs": [{ "amount": 1.0, "resource": "Stone" }]
+			"inputs": [
+				{ "amount": 0.0, "resource": "Stone Quarry" }
+			],
+			"outputs": [
+				{ "amount": 1.0, "resource": "Stone" }
+			]
 		},
 		{
 			"name": "Silica Mining",
 			"duration": 1.0,
 			"powerConsumption": 1.0,
 			"powerGeneration": 0.0,
-			"inputs": [{ "amount": 0.0, "resource": "Silica Mine" }],
-			"outputs": [{ "amount": 1.0, "resource": "Silica" }]
+			"inputs": [
+				{ "amount": 0.0, "resource": "Silica Mine" }
+			],
+			"outputs": [
+				{ "amount": 1.0, "resource": "Silica" }
+			]
 		},
 		{
 			"name": "Coal Mining",
 			"duration": 1.0,
 			"powerConsumption": 1.0,
 			"powerGeneration": 0.0,
-			"inputs": [{ "amount": 0.0, "resource": "Coal Mine" }],
-			"outputs": [{ "amount": 1.0, "resource": "Coal" }]
+			"inputs": [
+				{ "amount": 0.0, "resource": "Coal Mine" }
+			],
+			"outputs": [
+				{ "amount": 1.0, "resource": "Coal" }
+			]
 		},
 		{
 			"name": "Water Extraction",
 			"duration": 1.0,
 			"powerConsumption": 1.0,
 			"powerGeneration": 0.0,
-			"inputs": [{ "amount": 0.0, "resource": "Water Source" }],
-			"outputs": [{ "amount": 1.0, "resource": "Water" }]
+			"inputs": [
+				{ "amount": 0.0, "resource": "Water Source" }
+			],
+			"outputs": [
+				{ "amount": 1.0, "resource": "Water" }
+			]
 		},
 		{
 			"name": "Crude Oil Extraction",
 			"duration": 1.0,
 			"powerConsumption": 1.0,
 			"powerGeneration": 0.0,
-			"inputs": [{ "amount": 0.0, "resource": "Crude Oil Well" }],
-			"outputs": [{ "amount": 1.0, "resource": "Crude Oil" }]
+			"inputs": [
+				{ "amount": 0.0, "resource": "Crude Oil Well" }
+			],
+			"outputs": [
+				{ "amount": 1.0, "resource": "Crude Oil" }
+			]
 		},
 		{
 			"name": "Iron Ore Smelting",
@@ -112,7 +288,9 @@
 			"inputs": [
 				{ "amount": 1.0, "resource": "Iron Ore" }
 			],
-			"outputs": [{ "amount": 1.0, "resource": "Iron Ingot" }]
+			"outputs": [
+				{ "amount": 1.0, "resource": "Iron Ingot" }
+			]
 		},
 		{
 			"name": "Copper Ore Smelting",
@@ -122,7 +300,9 @@
 			"inputs": [
 				{ "amount": 1.0, "resource": "Copper Ore" }
 			],
-			"outputs": [{ "amount": 1.0, "resource": "Copper Ingot" }]
+			"outputs": [
+				{ "amount": 1.0, "resource": "Copper Ingot" }
+			]
 		},
 		{
 			"name": "Crude Oil Refinement",
@@ -132,7 +312,9 @@
 			"inputs": [
 				{ "amount": 1.0, "resource": "Crude Oil" }
 			],
-			"outputs": [{ "amount": 1.0, "resource": "Refined Oil" }]
+			"outputs": [
+				{ "amount": 1.0, "resource": "Refined Oil" }
+			]
 		},
 		{
 			"name": "Silica Processing",
@@ -142,7 +324,9 @@
 			"inputs": [
 				{ "amount": 1.0, "resource": "Silica" }
 			],
-			"outputs": [{ "amount": 1.0, "resource": "Silicon" }]
+			"outputs": [
+				{ "amount": 1.0, "resource": "Silicon" }
+			]
 		},
 		{
 			"name": "Magnet Production",
@@ -152,7 +336,9 @@
 			"inputs": [
 				{ "amount": 1.0, "resource": "Iron Ingot" }
 			],
-			"outputs": [{ "amount": 1.0, "resource": "Magnet" }]
+			"outputs": [
+				{ "amount": 1.0, "resource": "Magnet" }
+			]
 		},
 		{
 			"name": "Copper Wire Production",
@@ -162,7 +348,9 @@
 			"inputs": [
 				{ "amount": 1.0, "resource": "Copper Ingot" }
 			],
-			"outputs": [{ "amount": 2.0, "resource": "Copper Wire" }]
+			"outputs": [
+				{ "amount": 2.0, "resource": "Copper Wire" }
+			]
 		},
 		{
 			"name": "Electromagnet Production",
@@ -173,29 +361,39 @@
 				{ "amount": 1.0, "resource": "Magnet" },
 				{ "amount": 1.0, "resource": "Copper Wire" }
 			],
-			"outputs": [{ "amount": 1.0, "resource": "Electromagnet" }]
+			"outputs": [
+				{ "amount": 1.0, "resource": "Electromagnet" }
+			]
 		}
 	],
 	"buildings": [
 		{
 			"name": "Solar Panel",
-			"processOptions": ["Solar Energy Production"],
-			"cost": []
+			"processOptions": [
+				"Solar Energy Production"
+			],
+			"cost": 25.0
 		},
 		{
 			"name": "Wind Turbine",
-			"processOptions": ["Wind Energy Production"],
-			"cost": []
+			"processOptions": [
+				"Wind Energy Production"
+			],
+			"cost": 60.0
 		},
 		{
 			"name": "Hydroelectric Dam",
-			"processOptions": ["Hydroelectric Energy Production"],
-			"cost": []
+			"processOptions": [
+				"Hydroelectric Energy Production"
+			],
+			"cost": 100.0
 		},
 		{
 			"name": "Coal Power Plant",
-			"processOptions": ["Coal Energy Production"],
-			"cost": [{ "amount": 10.0, "resource": "Coal" }]
+			"processOptions": [
+				"Coal Energy Production"
+			],
+			"cost": 50.0
 		},
 		{
 			"name": "Miner",
@@ -206,12 +404,15 @@
 				"Coal Mining",
 				"Stone Mining"
 			],
-			"cost": [{ "amount": 10.0, "resource": "Stone" }]
+			"cost": 10.0
 		},
 		{
 			"name": "Extractor",
-			"processOptions": ["Water Extraction", "Crude Oil Extraction"],
-			"cost": [{ "amount": 10.0, "resource": "Stone" }]
+			"processOptions": [
+				"Water Extraction",
+				"Crude Oil Extraction"
+			],
+			"cost": 15.0
 		},
 		{
 			"name": "Smelter",
@@ -221,22 +422,29 @@
 				"Silica Processing",
 				"Magnet Production"
 			],
-			"cost": [{ "amount": 10.0, "resource": "Stone" }]
+			"cost": 40.0
 		},
 		{
 			"name": "Oil Refinery",
-			"processOptions": ["Crude Oil Refinement"],
-			"cost": [{ "amount": 10.0, "resource": "Stone" }]
+			"processOptions": [
+				"Crude Oil Refinement"
+			],
+			"cost": 120.0
 		},
 		{
 			"name": "Assembler",
-			"processOptions": ["Magnet Production", "Copper Wire Production"],
-			"cost": [{ "amount": 10.0, "resource": "Stone" }]
+			"processOptions": [
+				"Magnet Production",
+				"Copper Wire Production"
+			],
+			"cost": 80.0
 		},
 		{
 			"name": "Fabricator",
-			"processOptions": ["Electromagnet Production"],
-			"cost": [{ "amount": 10.0, "resource": "Stone" }]
+			"processOptions": [
+				"Electromagnet Production"
+			],
+			"cost": 200.0
 		}
 	]
 }
